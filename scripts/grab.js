@@ -9,13 +9,14 @@
  *   node scripts/grab.js --test             # 测试模式（不写文件）
  */
 
-import { readFileSync, mkdirSync, writeFileSync, existsSync, renameSync } from 'fs';
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { gzipSync } from 'zlib';
 import yaml from 'js-yaml';
+import xml2js from 'xml2js';
 
-import { logger, sleep } from './utils.js';
+import { logger, sleep, formatBeijingDateDash } from './utils.js';
 import { fetchEpg } from './sites/index.js';
 import { generateXmltv, generateSummary } from './xmltv.js';
 
@@ -31,9 +32,11 @@ const getArg = (flag) => {
   return idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith('--')
     ? args[idx + 1] : null;
 };
-const TEST_MODE     = args.includes('--test');
 const SINGLE_CHANNEL = getArg('--channel');
-const DAYS_OVERRIDE  = getArg('--days') ? parseInt(getArg('--days')) : null;
+// 单频道参数用于诊断，默认不得覆盖全量输出文件。
+const TEST_MODE     = args.includes('--test') || Boolean(SINGLE_CHANNEL);
+const daysArg = getArg('--days');
+const DAYS_OVERRIDE = Number(daysArg);
 
 // ============================================================
 // 加载配置
@@ -65,6 +68,7 @@ function getDateRange(days) {
  * 优先级：命令行 --days > source_days[type] > crawl.days > 7
  */
 function getDaysForSource(sourceType, crawlConfig) {
+  if (sourceType === 'kankanews') return 1;
   if (DAYS_OVERRIDE) return DAYS_OVERRIDE;
   const sourceDays = crawlConfig.source_days || {};
   if (sourceDays[sourceType] !== undefined) return sourceDays[sourceType];
@@ -94,8 +98,7 @@ function getDatesForSource(sourceType, crawlConfig) {
 function groupByBeijingDate(progs) {
   const groups = new Map();
   for (const p of progs) {
-    const bj = new Date(p.start.getTime() + 8 * 3600000);
-    const key = `${bj.getUTCFullYear()}-${String(bj.getUTCMonth() + 1).padStart(2, '0')}-${String(bj.getUTCDate()).padStart(2, '0')}`;
+    const key = formatBeijingDateDash(p.start);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(p);
   }
@@ -123,20 +126,9 @@ async function fetchDualSource(channel, crawlConfig) {
   let kankanewsEpgs = [];
   let tvmaoEpgs = [];
 
-  // 1. 抓 kankanews（仅今天和昨天，API 不支持明天及以后的数据）
+  // 1. 看看新闻只抓当天，不受 --days 覆盖。
   if (kankanewsSrc) {
-    const kankanewsDates = getDatesForSource('kankanews', crawlConfig);
-    // 额外过滤：kankanews 只有今天和昨天
-    const beijingNow = new Date(Date.now() + 8 * 3600000);
-    const todayStr = `${beijingNow.getUTCFullYear()}-${String(beijingNow.getUTCMonth() + 1).padStart(2, '0')}-${String(beijingNow.getUTCDate()).padStart(2, '0')}`;
-    const yesterdayMs = Date.now() + 8 * 3600000 - 86400000;
-    const yesterday = new Date(yesterdayMs);
-    const yesterdayStr = `${yesterday.getUTCFullYear()}-${String(yesterday.getUTCMonth() + 1).padStart(2, '0')}-${String(yesterday.getUTCDate()).padStart(2, '0')}`;
-    const filteredDates = kankanewsDates.filter(d => {
-      const bj = new Date(d.getTime() + 8 * 3600000);
-      const ds = `${bj.getUTCFullYear()}-${String(bj.getUTCMonth() + 1).padStart(2, '0')}-${String(bj.getUTCDate()).padStart(2, '0')}`;
-      return ds === todayStr || ds === yesterdayStr;
-    });
+    const filteredDates = getDateRange(1);
     for (let retry = 0; retry <= maxRetry; retry++) {
       try {
         kankanewsEpgs = await fetchEpg(channel, 'kankanews', kankanewsSrc.id, filteredDates);
@@ -250,20 +242,22 @@ async function fetchChannelEpg(channel, crawlConfig) {
 /**
  * 从已有 XML 文件中解析出旧 EPG 数据，用于在新抓取失败时兜底
  */
-function loadExistingEpg(outputDir, filename) {
+async function loadExistingEpg(outputDir, filename) {
   const outPath = join(outputDir, filename);
   if (!existsSync(outPath)) return new Map();
   try {
     const xml = readFileSync(outPath, 'utf-8');
     const old = new Map();
-    const re = /<programme[^>]+start="([^"]+)"[^>]+stop="([^"]+)"[^>]+channel="([^"]+)"[^>]*>\s*<title[^>]*>([^<]*)<\/title>(?:[\s\S]*?<desc[^>]*>([^<]*)<\/desc>)?/g;
-    let m;
-    while ((m = re.exec(xml)) !== null) {
-      const [, startStr, stopStr, channelId, title, desc = ''] = m;
-      const start = new Date(startStr.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2}) ([+-]\d{4})/, '$1-$2-$3T$4:$5:$6$7'));
-      const stop  = new Date(stopStr.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2}) ([+-]\d{4})/, '$1-$2-$3T$4:$5:$6$7'));
+    const { tv } = await xml2js.parseStringPromise(xml);
+    for (const programme of tv.programme || []) {
+      const { start: startStr, stop: stopStr, channel: channelId } = programme.$;
+      const start = parseXmltvTime(startStr);
+      const stop = stopStr ? parseXmltvTime(stopStr) : null;
+      if (!Number.isFinite(start.getTime())) continue;
+      const title = programme.title?.[0];
+      const desc = programme.desc?.[0];
       if (!old.has(channelId)) old.set(channelId, []);
-      old.get(channelId).push({ start, stop, title, desc });
+      old.get(channelId).push({ start, stop, title: title?._ ?? title ?? '', desc: desc?._ ?? desc ?? '' });
     }
     logger.info(`[fallback] 读取旧数据: ${old.size} 个频道`);
     return old;
@@ -273,7 +267,12 @@ function loadExistingEpg(outputDir, filename) {
   }
 }
 
-function writeOutput(channels, epgData, outputConfig) {
+function parseXmltvTime(value) {
+  return new Date(value.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2}) ([+-]\d{4})/, '$1-$2-$3T$4:$5:$6$7'));
+}
+
+async function writeOutput(channels, epgData, outputConfig) {
+  let indexEpg = epgData;
   const outputDir = join(ROOT_DIR, outputConfig.local_dir || 'output');
   if (!existsSync(outputDir)) mkdirSync(outputDir, { recursive: true });
 
@@ -281,21 +280,12 @@ function writeOutput(channels, epgData, outputConfig) {
 
   for (const fileConfig of files) {
     const outPath = join(outputDir, fileConfig.filename);
-    const oldEpg = loadExistingEpg(outputDir, fileConfig.filename);
+    const previousDir = process.env.EPG_PREVIOUS_DIR || outputDir;
+    const oldEpg = await loadExistingEpg(previousDir, fileConfig.filename);
+    const today = formatBeijingDateDash(getDateRange(1)[0]);
 
     const mergedEpg = new Map();
     let fallbackChannels = 0, fallbackProgs = 0;
-
-    function bucketByDate(progs) {
-      const buckets = new Map();
-      for (const p of progs) {
-        const bj = new Date(p.start.getTime() + 8 * 3600000);
-        const key = `${bj.getUTCFullYear()}-${String(bj.getUTCMonth()+1).padStart(2,'0')}-${String(bj.getUTCDate()).padStart(2,'0')}`;
-        if (!buckets.has(key)) buckets.set(key, []);
-        buckets.get(key).push(p);
-      }
-      return buckets;
-    }
 
     for (const ch of channels) {
       const newProgs  = epgData.get(ch.id) || [];
@@ -306,8 +296,8 @@ function writeOutput(channels, epgData, outputConfig) {
         continue;
       }
 
-      const newBuckets = bucketByDate(newProgs);
-      const oldBuckets = bucketByDate(oldProgs);
+      const newBuckets = groupByBeijingDate(newProgs);
+      const oldBuckets = groupByBeijingDate(oldProgs);
       const allDates = new Set([...newBuckets.keys(), ...oldBuckets.keys()]);
       const merged = [];
       let addedFallback = 0;
@@ -316,7 +306,7 @@ function writeOutput(channels, epgData, outputConfig) {
         const oldProgsForDate = oldBuckets.get(date) || [];
         if (newProgsForDate.length > 0) {
           merged.push(...newProgsForDate);
-        } else if (oldProgsForDate.length > 0) {
+        } else if (date >= today && oldProgsForDate.length > 0) {
           merged.push(...oldProgsForDate);
           addedFallback += oldProgsForDate.length;
         }
@@ -333,6 +323,7 @@ function writeOutput(channels, epgData, outputConfig) {
 
     if (fallbackChannels > 0) logger.info(`[fallback] 共 ${fallbackChannels} 个频道补充了 ${fallbackProgs} 条旧节目数据`);
 
+    if (fileConfig.filename === 'guide.xml') indexEpg = mergedEpg;
     const xml = generateXmltv(channels, mergedEpg, fileConfig.groups || []);
     writeFileSync(outPath, xml, 'utf-8');
     logger.info(`写入 ${fileConfig.filename} (${(xml.length / 1024).toFixed(0)} KB)`);
@@ -340,10 +331,10 @@ function writeOutput(channels, epgData, outputConfig) {
     writeFileSync(outPath + '.gz', gz);
     logger.info(`写入 ${fileConfig.filename}.gz (${(gz.length / 1024).toFixed(0)} KB)`);
   }
+  return indexEpg;
 }
 
-function writeChannelIndex(channels, epgData) {
-  const outputDir = join(ROOT_DIR, 'output');
+function writeChannelIndex(channels, epgData, outputDir) {
   if (!existsSync(outputDir)) mkdirSync(outputDir, { recursive: true });
   const LOGO_BASE = 'https://logo.laobaitv.net/';
   const index = channels.map(ch => {
@@ -365,6 +356,11 @@ function writeChannelIndex(channels, epgData) {
 // 主程序
 // ============================================================
 async function main() {
+  if (args.includes('--days') && (!/^\d+$/.test(daysArg || '') || !Number.isSafeInteger(DAYS_OVERRIDE) || DAYS_OVERRIDE < 1 || DAYS_OVERRIDE > 7)) {
+    throw new Error('--days 必须是 1 到 7 的整数');
+  }
+  if (args.includes('--channel') && !SINGLE_CHANNEL) throw new Error('--channel 缺少频道名称');
+
   logger.info('='.repeat(60));
   logger.info(`LaobaiEPG | 模式: ${TEST_MODE ? '测试' : '正常'} | 频道: ${SINGLE_CHANNEL || '全部'}`);
   logger.info('='.repeat(60));
@@ -417,7 +413,7 @@ async function main() {
     }
   }
 
-  const { totalChannels, totalProgrammes } = generateSummary(targetChannels, epgData);
+  const { totalProgrammes } = generateSummary(targetChannels, epgData);
   logger.info('='.repeat(60));
   logger.info(`完成: 成功 ${successCount}，失败 ${failCount}，节目 ${totalProgrammes} 条`);
 
@@ -431,7 +427,7 @@ async function main() {
     }));
 
   if (TEST_MODE) {
-    logger.info('[测试模式] 不写入文件');
+    logger.info(`[测试模式] ${SINGLE_CHANNEL ? '单频道模式不写入全量文件' : '不写入文件'}`);
     if (SINGLE_CHANNEL && epgData.size > 0) {
       const [ch] = targetChannels;
       const progs = epgData.get(ch.id) || [];
@@ -443,10 +439,11 @@ async function main() {
     return;
   }
 
-  writeOutput(channels, epgData, outputConfig);
-  writeChannelIndex(channels, epgData);
+  if (successCount === 0) throw new Error('全量抓取没有获取到节目，停止发布');
 
+  const publishedEpg = await writeOutput(channels, epgData, outputConfig);
   const outputDir = join(ROOT_DIR, outputConfig.local_dir || 'output');
+  writeChannelIndex(channels, publishedEpg, outputDir);
   if (failedChannels.length > 0) {
     writeFileSync(
       join(outputDir, 'failed_channels.json'),

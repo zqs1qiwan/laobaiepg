@@ -395,12 +395,11 @@ async function loadStatus() {
     document.getElementById('statusRows').innerHTML = [
       sRow('guide.xml', !!gx, gx ? (gx.size/1024).toFixed(0)+' KB' : '不存在',
         gx?.last_modified ? new Date(gx.last_modified).toISOString().replace('T',' ').slice(0,16)+' UTC' : ''),
-      sRow('guide.xml.gz', !!gx, '', ''),
+      sRow('guide.xml.gz', !!status.guide_xml_gz, '', ''),
       sRow('channels.json', channels.length > 0, channels.length + ' 个频道', ''),
     ].join('');
   } catch(e) {
-    document.getElementById('statusRows').innerHTML =
-      '<div class="empty-text" style="color:var(--red)">加载失败: ' + e.message + '</div>';
+    document.getElementById('statusRows').textContent = '加载失败: ' + e.message;
   }
 }
 
@@ -423,16 +422,21 @@ async function loadChannels() {
     buildGroupFilters();
     renderChannels(allChannels);
   } catch(e) {
-    document.getElementById('channelGrid').innerHTML =
-      '<div class="empty-text" style="color:var(--red)">加载失败: ' + e.message + '</div>';
+    document.getElementById('channelGrid').textContent = '加载失败: ' + e.message;
   }
 }
 
 function buildGroupFilters() {
   const groups = ['ALL', ...new Set(allChannels.map(c=>c.group).filter(Boolean))];
-  document.getElementById('groupFilters').innerHTML = groups
-    .map(g => \`<button class="filter-btn \${g===activeGroup?'active':''}" onclick="setGroup('\${g}')">\${g==='ALL'?'全部':g}</button>\`)
-    .join('');
+  const buttons = groups.map(group => {
+    const button = document.createElement('button');
+    button.className = 'filter-btn';
+    button.classList.toggle('active', group === activeGroup);
+    button.textContent = group === 'ALL' ? '全部' : group;
+    button.addEventListener('click', () => setGroup(group));
+    return button;
+  });
+  document.getElementById('groupFilters').replaceChildren(...buttons);
 }
 
 function setGroup(g) { activeGroup = g; buildGroupFilters(); filterChannels(); }
@@ -551,16 +555,18 @@ async function testMatch() {
   res.style.display = 'block'; res.className = 'match-result loading'; res.innerHTML = '测试中…';
   try {
     const d = await (await fetch(BASE + '/match?name=' + encodeURIComponent(name))).json();
+    if (d.error) throw new Error(d.error);
+    res.className = 'match-result ' + (d.matched ? 'ok' : 'fail');
+    res.textContent = d.matched ? '✓ 匹配成功' : '✗ 未匹配到任何频道';
+    const detail = document.createElement('div');
+    detail.className = 'match-detail';
+    detail.append('输入: ' + d.query, document.createElement('br'), '归一化: ' + d.normalized);
     if (d.matched) {
-      res.className = 'match-result ok';
-      res.innerHTML = '✓ 匹配成功'
-        + \`<div class="match-detail">输入: <b>\${d.query}</b><br>归一化: \${d.normalized}<br>匹配到: <b>\${d.matched.name}</b>（\${d.matched.id}）[\${d.matched.group||''}]</div>\`;
-    } else {
-      res.className = 'match-result fail';
-      res.innerHTML = '✗ 未匹配到任何频道'
-        + \`<div class="match-detail">输入: \${d.query}<br>归一化: \${d.normalized}</div>\`;
+      detail.append(document.createElement('br'),
+        '匹配到: ' + d.matched.name + '（' + d.matched.id + '）[' + (d.matched.group || '') + ']');
     }
-  } catch(e) { res.className = 'match-result fail'; res.innerHTML = '请求失败: ' + e.message; }
+    res.append(detail);
+  } catch(e) { res.className = 'match-result fail'; res.textContent = '请求失败: ' + e.message; }
 }
 
 async function batchTest() {
@@ -575,13 +581,15 @@ async function batchTest() {
       return { name, matched: d.matched, ok: d.success };
     } catch { return { name, matched: null, ok: false }; }
   }));
-  tbody.innerHTML = rows.map(r =>
-    \`<tr>
-      <td>\${r.name}</td>
-      <td>\${r.matched ? r.matched.name+' <span style="color:var(--muted);font-size:11px">(\${r.matched.id})</span>' : '-'}</td>
-      <td class="\${r.ok?'ok-text':'fail-text'}">\${r.ok?'✓ 匹配':'✗ 未匹配'}</td>
-    </tr>\`
-  ).join('');
+  tbody.replaceChildren();
+  for (const result of rows) {
+    const row = tbody.insertRow();
+    row.insertCell().textContent = result.name;
+    row.insertCell().textContent = result.matched ? result.matched.name + ' (' + result.matched.id + ')' : '-';
+    const status = row.insertCell();
+    status.className = result.ok ? 'ok-text' : 'fail-text';
+    status.textContent = result.ok ? '✓ 匹配' : '✗ 未匹配';
+  }
 }
 </script>
 </body>

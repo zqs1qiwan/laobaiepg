@@ -84,25 +84,22 @@ export function formatBeijingDateDash(date) {
 // ============================================================
 
 export async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
-    clearTimeout(id);
-    return res;
-  } catch (err) {
-    clearTimeout(id);
-    throw err;
-  }
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+  return fetch(url, { ...options, signal });
 }
 
 export async function fetchWithRetry(url, options = {}, retries = 2, timeoutMs = 10000) {
-  let lastErr;
-  for (let i = 0; i <= retries; i++) {
-    try { return await fetchWithTimeout(url, options, timeoutMs); }
-    catch (err) { lastErr = err; if (i < retries) await sleep(1000 * (i + 1)); }
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetchWithTimeout(url, options, timeoutMs);
+      if (attempt === retries || (response.status !== 429 && response.status < 500)) return response;
+      await response.body?.cancel();
+    } catch (err) {
+      if (attempt === retries || options.signal?.aborted) throw err;
+    }
+    await sleep(1000 * (attempt + 1));
   }
-  throw lastErr;
 }
 
 export function sleep(ms) {

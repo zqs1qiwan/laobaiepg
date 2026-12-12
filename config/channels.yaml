@@ -1739,7 +1739,6 @@ channels:
   group: 港澳台
   aliases:
   - TVB J2
-  - J2
   - TVBJ2
   sources:
   - type: epgpw_api

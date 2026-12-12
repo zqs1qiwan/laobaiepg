@@ -3,8 +3,8 @@
  * SMG 官方 EPG 数据，覆盖上海台频道
  * 数据来源: https://kapi.kankanews.com/content/pc/tv/programs
  *
- * 注意：仅提供当天和昨天的数据，没有明天数据
- * 建议与 tvmao 配合使用（kankanews 提供当天精确数据，tvmao 补充明后天）
+ * 注意：只请求当天节目单
+ * 建议与 tvmao 配合使用（kankanews 提供当天精确数据，tvmao 补充后续日期）
  */
 
 import crypto from 'node:crypto';

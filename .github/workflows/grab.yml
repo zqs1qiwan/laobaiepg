@@ -46,31 +46,37 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
+      - name: 下载上一版节目单
+        if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mkdir -p previous-epg
+          for file in guide.xml guide_mainland.xml guide_hktw.xml guide_overseas.xml; do
+            if npx wrangler r2 object get "epg-data/xmltv/$file" --file="previous-epg/$file.tmp" --remote; then
+              mv "previous-epg/$file.tmp" "previous-epg/$file"
+            else
+              echo "::warning::无法加载上一版 $file"
+            fi
+          done
+
       - name: 执行抓取
         env:
           DEBUG: ${{ runner.debug }}
-          # [2026-10-24 归档] brtv 源暂停（上游 dynamic.rbc.cn 已下线），代理变量不再使用
-          # BRTV_PROXY_URL: ${{ secrets.BRTV_PROXY_URL }}
-          # BRTV_PROXY_SECRET: ${{ secrets.BRTV_PROXY_SECRET }}
+          DAYS: ${{ github.event.inputs.days }}
+          CHANNEL: ${{ github.event.inputs.channel }}
+          TEST_MODE: ${{ github.event.inputs.test_mode }}
+          EPG_PREVIOUS_DIR: previous-epg
         run: |
-          ARGS=""
-          # 手动触发时可指定天数，定时触发时不传（使用 sources.yaml 的 source_days 配置）
-          DAYS="${{ github.event.inputs.days }}"
-          if [ -n "$DAYS" ]; then
-            ARGS="$ARGS --days $DAYS"
-          fi
-          CHANNEL="${{ github.event.inputs.channel }}"
-          if [ -n "$CHANNEL" ]; then
-            ARGS="$ARGS --channel $CHANNEL"
-          fi
-          if [ "${{ github.event.inputs.test_mode }}" = "true" ]; then
-            ARGS="$ARGS --test"
-          fi
-          echo "执行: node scripts/grab.js $ARGS"
-          node scripts/grab.js $ARGS
+          args=()
+          if [[ -n "$DAYS" ]]; then args+=(--days "$DAYS"); fi
+          if [[ -n "$CHANNEL" ]]; then args+=(--channel "$CHANNEL"); fi
+          if [[ "$TEST_MODE" == true ]]; then args+=(--test); fi
+          node scripts/grab.js "${args[@]}"
 
       - name: 上传到 Cloudflare R2
-        if: ${{ github.event.inputs.test_mode != 'true' }}
+        if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -106,7 +112,7 @@ jobs:
           echo "共上传 $UPLOAD_COUNT 个文件"
 
       - name: 使 KV 缓存失效
-        if: ${{ github.event.inputs.test_mode != 'true' }}
+        if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
         run: |
           KV_ID="${{ secrets.KV_NAMESPACE_ID }}"
           CF_TOKEN="${{ secrets.CLOUDFLARE_API_TOKEN }}"

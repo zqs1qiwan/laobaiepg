@@ -14,7 +14,6 @@
  *
  * 环境变量（Cloudflare Secrets）:
  *   R2_BUCKET          - R2 Bucket 绑定名称（wrangler.jsonc 中配置）
- *   ADMIN_TOKEN        - 管理 API 的认证 Token（可选）
  */
 
 import { buildAliasIndex, findChannel, normalizeName } from './matcher.js';
@@ -48,6 +47,13 @@ export default {
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders });
+    }
+
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return new Response('Method Not Allowed', {
+        status: 405,
+        headers: { ...corsHeaders, Allow: 'GET, HEAD, OPTIONS', 'Content-Type': 'text/plain' },
+      });
     }
 
     try {
@@ -94,6 +100,8 @@ export default {
         '/guide_mainland.xml.gz',
         '/guide_hktw.xml',
         '/guide_hktw.xml.gz',
+        '/guide_overseas.xml',
+        '/guide_overseas.xml.gz',
       ];
 
       if (xmltvFiles.includes(path)) {
@@ -107,7 +115,7 @@ export default {
 
     } catch (err) {
       console.error('Worker error:', err);
-      return new Response(JSON.stringify({ error: err.message }), {
+      return new Response(JSON.stringify({ error: 'Internal Server Error' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -137,6 +145,7 @@ async function handleInfo(request, env, corsHeaders) {
       guide_gz: '/guide.xml.gz',
       guide_mainland: '/guide_mainland.xml',
       guide_hktw: '/guide_hktw.xml',
+      guide_overseas: '/guide_overseas.xml',
       channels: '/channels.json',
       match: '/match?name=浙江卫视',
       status: '/status',
@@ -164,16 +173,17 @@ async function handleStatus(request, env, corsHeaders) {
   // 检查 R2 中最新的 guide.xml
   try {
     if (env.EPG_BUCKET) {
-      const obj = await env.EPG_BUCKET.head(`${R2_PREFIX}guide.xml`);
-      if (obj) {
-        status.guide_xml = {
-          size: obj.size,
-          last_modified: obj.uploaded?.toISOString(),
-        };
-      }
+      await Promise.all([
+        ['guide.xml', 'guide_xml'],
+        ['guide.xml.gz', 'guide_xml_gz'],
+      ].map(async ([filename, key]) => {
+        const obj = await env.EPG_BUCKET.head(R2_PREFIX + filename);
+        if (obj) status[key] = { size: obj.size, last_modified: obj.uploaded?.toISOString() };
+      }));
     }
   } catch (e) {
-    status.r2_error = e.message;
+    console.error('R2 status check failed:', e);
+    status.ok = false;
   }
 
   return new Response(JSON.stringify(status, null, 2), {
