@@ -1,839 +1,185 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>LaobaiEPG 管理面板</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --green: #22c55e;
-      --red: #ef4444;
-      --yellow: #f59e0b;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    header {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    header h1 {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    header .badge {
-      background: var(--accent);
-      color: white;
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-    }
-
-    .container {
-      max-width: 1400px;
-      margin: 0 auto;
-      padding: 24px;
-    }
-
-    /* ---- Stats ---- */
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-    }
-
-    .stat-card .value {
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--accent);
-    }
-
-    .stat-card .label {
-      color: var(--muted);
-      font-size: 12px;
-      margin-top: 4px;
-    }
-
-    /* ---- Tabs ---- */
-    .tabs {
-      display: flex;
-      gap: 4px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-    }
-
-    .tab {
-      padding: 8px 16px;
-      cursor: pointer;
-      border-radius: 6px 6px 0 0;
-      color: var(--muted);
-      transition: all 0.15s;
-      background: none;
-      border: none;
-      font-size: 14px;
-    }
-
-    .tab.active {
-      color: var(--text);
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-bottom-color: var(--card);
-      margin-bottom: -1px;
-    }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    /* ---- Config Editor ---- */
-    .config-url {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    input[type="text"], input[type="url"] {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 14px;
-      flex: 1;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    button {
-      background: var(--accent);
-      color: white;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 14px;
-      transition: opacity 0.15s;
-    }
-
-    button:hover { opacity: 0.85; }
-    button.secondary {
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-    button.danger { background: var(--red); }
-
-    /* ---- Channel List ---- */
-    .channel-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 12px;
-    }
-
-    .channel-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-    }
-
-    .channel-card .ch-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .channel-card .ch-name {
-      font-weight: 600;
-      font-size: 15px;
-    }
-
-    .channel-card .ch-group {
-      background: var(--border);
-      color: var(--muted);
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-
-    .channel-card .ch-id {
-      color: var(--muted);
-      font-size: 12px;
-      margin-bottom: 6px;
-      font-family: monospace;
-    }
-
-    .channel-card .ch-status {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
-    .dot.green { background: var(--green); }
-    .dot.red { background: var(--red); }
-    .dot.yellow { background: var(--yellow); }
-
-    .ch-aliases {
-      margin-top: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .alias-tag {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-size: 11px;
-    }
-
-    /* ---- Match Test ---- */
-    .match-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-
-    .match-result {
-      margin-top: 16px;
-      padding: 12px;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 13px;
-      white-space: pre-wrap;
-    }
-
-    .match-result.success {
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.3);
-      color: var(--green);
-    }
-
-    .match-result.error {
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: var(--red);
-    }
-
-    /* ---- Source List ---- */
-    .source-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .source-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .source-card .src-info { flex: 1; }
-    .source-card .src-name { font-weight: 600; margin-bottom: 4px; }
-    .source-card .src-url {
-      color: var(--muted);
-      font-size: 12px;
-      font-family: monospace;
-      word-break: break-all;
-    }
-
-    .toggle {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      flex-shrink: 0;
-    }
-
-    .toggle input { opacity: 0; width: 0; height: 0; }
-
-    .toggle-slider {
-      position: absolute;
-      inset: 0;
-      background: var(--border);
-      border-radius: 12px;
-      cursor: pointer;
-      transition: 0.3s;
-    }
-
-    .toggle-slider::before {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      left: 3px;
-      top: 3px;
-      background: white;
-      border-radius: 50%;
-      transition: 0.3s;
-    }
-
-    .toggle input:checked + .toggle-slider { background: var(--accent); }
-    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
-
-    /* ---- EPG URL copy box ---- */
-    .epg-url-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-    }
-
-    .epg-url-box h3 { margin-bottom: 12px; font-size: 16px; }
-
-    .url-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-      align-items: center;
-    }
-
-    .url-label {
-      color: var(--muted);
-      font-size: 12px;
-      width: 120px;
-      flex-shrink: 0;
-    }
-
-    .url-value {
-      font-family: monospace;
-      font-size: 13px;
-      color: var(--accent);
-      background: var(--bg);
-      padding: 6px 10px;
-      border-radius: 4px;
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .copy-btn {
-      padding: 6px 10px;
-      font-size: 12px;
-    }
-
-    .search-bar {
-      margin-bottom: 16px;
-    }
-
-    .search-bar input {
-      width: 100%;
-      max-width: 400px;
-    }
-
-    .filter-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .filter-btn {
-      padding: 4px 12px;
-      font-size: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
-    }
-
-    .filter-btn.active {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      padding: 24px;
-      border-top: 1px solid var(--border);
-      margin-top: 40px;
-    }
-
-    .loading {
-      text-align: center;
-      color: var(--muted);
-      padding: 40px;
-    }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./panel.css">
+  <script defer src="./matcher.cjs"></script>
+  <script defer src="./panel.js"></script>
 </head>
 <body>
-
-<header>
-  <h1>LaobaiEPG</h1>
-  <span class="badge">管理面板</span>
-  <span style="margin-left: auto; color: var(--muted); font-size: 12px;" id="workerUrl"></span>
-</header>
-
-<div class="container">
-
-  <!-- 统计卡片 -->
-  <div class="stats" id="statsArea">
-    <div class="stat-card">
-      <div class="value" id="statTotal">-</div>
-      <div class="label">总频道数</div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statHasEpg">-</div>
-      <div class="label">有节目单</div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statGroups">-</div>
-      <div class="label">频道分组</div>
-    </div>
-    <div class="stat-card">
-      <div class="value" id="statSources">-</div>
-      <div class="label">启用数据源</div>
-    </div>
-  </div>
-
-  <!-- EPG URL 区域 -->
-  <div class="epg-url-box">
-    <h3>EPG 接入地址</h3>
-    <div class="url-row">
-      <span class="url-label">完整节目单</span>
-      <span class="url-value" id="guideUrl">设置 Worker URL 后显示</span>
-      <button class="copy-btn" onclick="copyUrl('guideUrl')">复制</button>
-    </div>
-    <div class="url-row">
-      <span class="url-label">压缩版 (推荐)</span>
-      <span class="url-value" id="guideGzUrl">设置 Worker URL 后显示</span>
-      <button class="copy-btn" onclick="copyUrl('guideGzUrl')">复制</button>
-    </div>
-    <div class="url-row">
-      <span class="url-label">大陆频道</span>
-      <span class="url-value" id="guideMlUrl">设置 Worker URL 后显示</span>
-      <button class="copy-btn" onclick="copyUrl('guideMlUrl')">复制</button>
-    </div>
-    <div style="margin-top: 12px; display: flex; gap: 8px; align-items: center;">
-      <input type="url" id="workerUrlInput" placeholder="输入你的 Worker URL，例如 https://laobaiepg.xxx.workers.dev"
-             style="flex:1; max-width: 500px;" oninput="updateUrls(this.value)">
-      <button onclick="saveWorkerUrl()">保存</button>
-    </div>
-  </div>
-
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('channels')">频道列表</button>
-    <button class="tab" onclick="switchTab('match')">匹配测试</button>
-    <button class="tab" onclick="switchTab('sources')">数据源</button>
-    <button class="tab" onclick="switchTab('guide')">使用指南</button>
-  </div>
-
-  <!-- 频道列表 -->
-  <div class="tab-panel active" id="tab-channels">
-    <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="搜索频道名或别名..." oninput="filterChannels()">
-    </div>
-    <div class="filter-bar" id="groupFilters"></div>
-    <div class="channel-grid" id="channelGrid">
-      <div class="loading">加载中...</div>
-    </div>
-  </div>
-
-  <!-- 匹配测试 -->
-  <div class="tab-panel" id="tab-match">
-    <div class="match-box">
-      <h3 style="margin-bottom: 12px;">频道名匹配测试</h3>
-      <p style="color: var(--muted); margin-bottom: 16px; font-size: 13px;">
-        输入你的 IPTV 播放列表中的 tvg-name，测试是否能正确匹配到 EPG 节目单。
-      </p>
-      <div style="display: flex; gap: 8px;">
-        <input type="text" id="matchInput" placeholder="输入频道名，例如：浙江卫视4K、CCTV1、翡翠台" style="flex:1">
-        <button onclick="testMatch()">测试匹配</button>
-      </div>
-      <div id="matchResult" style="display:none" class="match-result"></div>
-    </div>
-
-    <div style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px;">
-      <h3 style="margin-bottom: 12px;">批量测试</h3>
-      <p style="color: var(--muted); font-size: 13px; margin-bottom: 12px;">
-        粘贴你的频道名列表（每行一个），批量测试匹配结果
-      </p>
-      <textarea id="batchInput"
-        placeholder="浙江卫视&#10;浙江卫视4K&#10;CCTV1&#10;中央一套&#10;翡翠台"
-        style="width:100%; height:120px; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 6px; font-family: monospace; resize: vertical;"
-      ></textarea>
-      <div style="margin-top: 8px;">
-        <button onclick="batchTest()">批量测试</button>
-      </div>
-      <div id="batchResult" style="margin-top: 16px; display: none;">
-        <table style="width:100%; border-collapse: collapse; font-size: 13px;">
-          <thead>
-            <tr style="border-bottom: 1px solid var(--border); color: var(--muted);">
-              <th style="text-align:left; padding: 8px;">输入名称</th>
-              <th style="text-align:left; padding: 8px;">匹配结果</th>
-              <th style="text-align:left; padding: 8px;">频道 ID</th>
-              <th style="text-align:left; padding: 8px;">状态</th>
-            </tr>
-          </thead>
-          <tbody id="batchResultBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- 数据源 -->
-  <div class="tab-panel" id="tab-sources">
-    <div style="margin-bottom: 16px; display: flex; gap: 8px;">
-      <button onclick="triggerGrab()" style="background: var(--green);">立即抓取</button>
-      <a href="https://github.com" target="_blank" id="actionsLink">
-        <button class="secondary">查看 GitHub Actions</button>
+  <svg width="0" height="0" aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-overview" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M8 21h8 M7 9h5m-5 4h9"/></symbol>
+    <symbol id="i-match" viewBox="0 0 24 24"><path d="M4 5h3c5 0 5 14 10 14h4m-3-3 3 3-3 3M4 19h3c1.5 0 2.5-1.5 3.4-3m3.2-8C14.5 6.5 15.5 5 17 5h4m-3-3 3 3-3 3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 5v6h-6M3 19v-6h6M4 8a9 9 0 0 1 16.5 2M20 16a9 9 0 0 1-16.5-2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M3 8v12a1 1 0 0 0 1 1h12M8 3h9l4 4v9a1 1 0 0 1-1 1H8zM16 3v5h5M11 12h6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9zM5 15H3V3h12v2"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 7v14l6-3 6 3 6-3V4l-6 3-6-3zm0 0v14m6-11v14"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M12 14v7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q-8 9 0 18 8-9 0-18"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6M10 7l2-2a5 5 0 1 1 7 7l-2 2M14 17l-2 2a5 5 0 1 1-7-7l2-2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 11l2 2 4-4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M20 13a8 8 0 1 1-9-9v9zM15 3v6h6a7 7 0 0 0-6-6Z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap header">
+      <a href="#status" class="brand" aria-label="LaobaiEPG 首页">
+        <img src="./favicon.svg" width="36" height="36" alt="">
+        <span>Laobai<b>EPG</b></span>
       </a>
+      <nav aria-label="主导航">
+        <a href="#status" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-overview"/></svg>状态总览</a>
+        <a href="#channels"><svg class="icon" aria-hidden="true"><use href="#i-tv"/></svg>频道列表</a>
+        <a href="#match"><svg class="icon" aria-hidden="true"><use href="#i-match"/></svg>匹配测试</a>
+        <a href="#guide"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>使用指南</a>
+      </nav>
+      <div class="tools">
+        <button id="theme" class="plain square" aria-label="切换显示主题" title="切换显示主题"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <a id="repository" class="plain square" href="https://github.com/zqs1qiwan/laobaiepg" target="_blank" rel="noopener noreferrer" aria-label="打开项目仓库" title="GitHub"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+      </div>
     </div>
-    <div class="source-list" id="sourceList">
-      <div class="loading">数据源配置从 sources.yaml 加载，请查看 GitHub 仓库编辑</div>
+  </header>
+  <main class="wrap">
+    <form id="workerForm" hidden>
+      <label for="workerUrlInput">Worker 地址</label>
+      <input id="workerUrlInput" type="url" required placeholder="https://example.workers.dev">
+      <button class="primary">连接</button>
+      <span id="connectionNote" role="status"></span>
+    </form>
+    <div class="page-title">
+      <h1 id="pageTitle">节目单概览</h1>
+      <span class="pill" id="health" role="status" title="检查完整 XML、压缩版和频道索引，节目新旧请看更新时间">正在连接</span>
+      <div class="updated"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span id="updated">读取更新时间…</span></div>
+      <button class="secondary" id="reload" aria-label="刷新数据"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>刷新数据</span></button>
     </div>
-  </div>
-
-  <!-- 使用指南 -->
-  <div class="tab-panel" id="tab-guide">
-    <div style="max-width: 800px;">
-      <div style="background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 20px;">
-        <h2 style="margin-bottom: 16px;">如何使用 LaobaiEPG</h2>
-
-        <h3 style="color: var(--accent); margin-bottom: 8px;">1. IPTV 播放器配置</h3>
-        <p style="color: var(--muted); margin-bottom: 12px;">在你的 IPTV 播放器（TiviMate、Kodi、Perfect Player 等）中设置 EPG 地址：</p>
-        <pre style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 13px; overflow: auto;">EPG URL: https://your-worker.workers.dev/guide.xml
-       或
-EPG URL: https://your-worker.workers.dev/guide.xml.gz（推荐，更小）</pre>
-
-        <h3 style="color: var(--accent); margin-bottom: 8px; margin-top: 20px;">2. M3U 播放列表格式</h3>
-        <p style="color: var(--muted); margin-bottom: 12px;">你的 M3U 播放列表中的 tvg-name 会自动匹配到对应的频道节目单：</p>
-        <pre style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 13px; overflow: auto;">#EXTM3U
-#EXTINF:-1 tvg-name="浙江卫视4K" group-title="卫视",浙江卫视
-http://stream.example.com/zjtv.m3u8
-
-#EXTINF:-1 tvg-name="CCTV1" group-title="央视",CCTV-1
-http://stream.example.com/cctv1.m3u8</pre>
-
-        <h3 style="color: var(--accent); margin-bottom: 8px; margin-top: 20px;">3. 添加新频道</h3>
-        <p style="color: var(--muted); margin-bottom: 12px;">编辑 GitHub 仓库中的 <code>config/channels.yaml</code>：</p>
-        <pre style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 13px; overflow: auto;">channels:
-  - id: "MyChannel"
-    name: "我的频道"
-    group: "卫视"
-    aliases:
-      - "我的频道"
-      - "MyChannelHD"
-      - "我的频道4K"
-    sources:
-      - type: "xmltv_url"
-        name: "我的频道"   # 在 XMLTV 源中的频道名</pre>
-
-        <h3 style="color: var(--accent); margin-bottom: 8px; margin-top: 20px;">4. 添加数据源</h3>
-        <p style="color: var(--muted); margin-bottom: 12px;">编辑 <code>config/sources.yaml</code> 中的 <code>xmltv_sources</code>：</p>
-        <pre style="background: var(--bg); padding: 12px; border-radius: 6px; font-size: 13px; overflow: auto;">xmltv_sources:
-  - id: "my_source"
-    name: "我的数据源"
-    url: "https://example.com/guide.xml.gz"
-    enabled: true</pre>
-
-        <h3 style="color: var(--accent); margin-bottom: 8px; margin-top: 20px;">5. 部署步骤（首次使用）</h3>
-        <ol style="color: var(--muted); line-height: 2; padding-left: 20px;">
-          <li>Fork 本项目到你的 GitHub 账号</li>
-          <li>在 Cloudflare 创建 R2 Bucket（名称：<code>epg-data</code>）</li>
-          <li>在 Cloudflare 创建 KV Namespace，记录 ID</li>
-          <li>将 <code>wrangler.jsonc</code> 中的 KV ID 替换为真实 ID</li>
-          <li>在 GitHub Secrets 中配置：<code>CLOUDFLARE_API_TOKEN</code>、<code>CLOUDFLARE_ACCOUNT_ID</code>、<code>KV_NAMESPACE_ID</code></li>
-          <li>推送代码，GitHub Actions 自动部署 Worker 并执行首次抓取</li>
+    <div id="notice" role="status" hidden></div>
+    <section id="status" aria-label="状态总览">
+      <div class="summary">
+        <article class="panel coverage">
+          <div class="heading">
+            <h2><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>频道覆盖</h2>
+            <a href="#channels" id="seeAll">查看全部 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
+          <div class="coverage-body">
+            <div class="dial">
+              <svg viewBox="0 0 152 152" aria-hidden="true">
+                <defs><linearGradient id="ring" x2="1" y2=".3"><stop stop-color="#5cdacf"/><stop offset=".52" stop-color="#64acff"/><stop offset="1" stop-color="#9583ff"/></linearGradient></defs>
+                <circle cx="76" cy="76" r="64" class="track"/>
+                <circle cx="76" cy="76" r="64" id="arc" pathLength="100" stroke="url(#ring)" stroke-dasharray="0 100"/>
+              </svg>
+              <strong id="rate">—</strong><span>覆盖率</span>
+            </div>
+            <div class="numbers">
+              <div class="total"><strong id="covered">—</strong><span>/</span><span id="total">—</span> 个频道有节目</div>
+              <div class="meta">共收录 <span id="programmes">—</span> 条节目</div>
+              <div class="legend">
+                <button data-filter="fresh" title="本轮抓到了新节目，含部分沿用旧数据的频道"><i></i>本次更新<strong id="fresh">—</strong><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+                <button data-filter="fallback" title="本轮完全沿用旧数据的频道"><i></i>全部沿用<strong id="fallback">—</strong><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+                <button data-filter="empty"><i></i>暂无节目<strong id="missing">—</strong><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="heading">
+            <h2><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg>文件状态</h2>
+            <span class="meta">北京时间</span>
+          </div>
+          <div id="statusRows" class="file-rows" aria-live="polite"></div>
+        </article>
+      </div>
+      <article class="panel subscription">
+        <div class="heading">
+          <h2><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg>订阅地址</h2>
+          <div class="segment" aria-label="节目单格式" role="group">
+            <button data-format="gz" aria-pressed="true">Gzip 压缩</button>
+            <button data-format="xml" aria-pressed="false">XML 原版</button>
+          </div>
+        </div>
+        <div id="subscriptions"></div>
+        <p class="hint">将链接粘贴到播放器的 EPG 设置中。如果播放器不支持压缩文件，请切换到 XML 原版。</p>
+      </article>
+    </section>
+    <section id="channels" hidden aria-label="频道列表">
+      <div class="panel filter-panel">
+        <div class="controls">
+          <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="searchInput" aria-label="搜索频道" placeholder="搜索频道、ID、别名或数据源"></label>
+          <select id="epgFilter" aria-label="筛选节目单状态">
+            <option value="all">全部状态</option>
+            <option value="has">有节目单</option>
+            <option value="fresh">本次更新</option>
+            <option value="fallback">全部沿用</option>
+            <option value="empty">暂无节目</option>
+            <option value="failed">抓取失败</option>
+            <option value="reused">含旧数据</option>
+            <option value="inactive">未配置来源</option>
+          </select>
+          <label class="check"><input type="checkbox" id="logos">加载外部台标</label>
+        </div>
+        <div id="groupFilters" role="group" aria-label="频道分组"></div>
+      </div>
+      <div class="list-heading"><span id="listCount" role="status"></span><button class="plain" id="clearFilters">重置筛选</button></div>
+      <div id="channelGrid"></div>
+    </section>
+    <section id="match" hidden aria-label="匹配测试">
+      <div class="privacy"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>使用已加载的频道索引在浏览器内匹配，频道名和播放列表都不会上传。</div>
+      <article class="panel">
+        <div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>单频道测试</h2></div>
+        <form id="singleForm" autocomplete="off">
+          <input id="matchInput" required maxlength="128" spellcheck="false" autocorrect="off" aria-label="频道名称" placeholder="输入频道名或别名，例如 CCTV5PLUS">
+          <button class="primary">测试匹配</button>
+        </form>
+        <div class="examples">试一试 <button>CCTV5PLUS</button><button>浙江衛視 4K HD</button><button>翡翠臺</button></div>
+        <div id="matchResult" role="status"></div>
+      </article>
+      <article class="panel">
+        <div class="heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>批量测试</h2><button class="plain" id="clearBatch">清空</button></div>
+        <p class="hint">每行输入一个频道名，或粘贴 M3U 内容。匹配结果保留原始顺序和重复项。</p>
+        <textarea id="batchInput" aria-label="频道名或 M3U" autocomplete="off" spellcheck="false" placeholder="浙江卫视4K&#10;CCTV1&#10;翡翠台"></textarea>
+        <div class="batch-actions"><button class="primary" id="batchButton">批量测试</button><span id="batchSummary" role="status"></span></div>
+        <table id="batchResult" hidden>
+          <thead><tr><th>输入名称</th><th>匹配频道</th><th>频道 ID</th><th>节目状态</th></tr></thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+        <button id="moreResults" class="secondary" hidden>显示更多结果</button>
+      </article>
+    </section>
+    <section id="guide" hidden aria-label="使用指南">
+      <article class="panel guide">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-tv"/></svg>连接 IPTV 播放器</h2>
+        <ol>
+          <li>把下面的地址填入播放器的 EPG 或 XMLTV 设置，保留原有的直播源。</li>
+          <li>在<a href="#match">匹配测试</a>中查找频道 ID，填入播放列表的 <code>tvg-id</code>。</li>
+          <li>刷新播放列表和节目单。若个别频道空白，请在<a href="#channels">频道列表</a>核对节目状态和分组。</li>
         </ol>
-      </div>
-    </div>
-  </div>
-
-</div>
-
-<footer>
-  LaobaiEPG &nbsp;·&nbsp; 基于 Cloudflare Workers + GitHub Actions &nbsp;·&nbsp;
-  <a href="https://github.com" target="_blank" id="githubLink" style="color: var(--accent);">GitHub</a>
-</footer>
-
-<script>
-  // ---- 配置 ----
-  let workerUrl = localStorage.getItem('epg_worker_url') || '';
-  let channels = [];
-  let filteredChannels = [];
-  let activeGroup = 'ALL';
-
-  // ---- 初始化 ----
-  document.addEventListener('DOMContentLoaded', () => {
-    if (workerUrl) {
-      document.getElementById('workerUrlInput').value = workerUrl;
-      updateUrls(workerUrl);
-      loadChannels();
-    }
-    renderSources();
-  });
-
-  // ---- Worker URL ----
-  function updateUrls(url) {
-    url = url.replace(/\/$/, '');
-    document.getElementById('workerUrl').textContent = url;
-    document.getElementById('guideUrl').textContent = url ? `${url}/guide.xml` : '请设置 Worker URL';
-    document.getElementById('guideGzUrl').textContent = url ? `${url}/guide.xml.gz` : '';
-    document.getElementById('guideMlUrl').textContent = url ? `${url}/guide_mainland.xml` : '';
-  }
-
-  function saveWorkerUrl() {
-    workerUrl = document.getElementById('workerUrlInput').value.replace(/\/$/, '');
-    localStorage.setItem('epg_worker_url', workerUrl);
-    updateUrls(workerUrl);
-    loadChannels();
-  }
-
-  function copyUrl(elemId) {
-    const text = document.getElementById(elemId).textContent;
-    navigator.clipboard.writeText(text).then(() => {
-      const btn = document.querySelector(`[onclick="copyUrl('${elemId}')"]`);
-      const orig = btn.textContent;
-      btn.textContent = '已复制!';
-      setTimeout(() => btn.textContent = orig, 1500);
-    });
-  }
-
-  // ---- 标签切换 ----
-  function switchTab(name) {
-    document.querySelectorAll('.tab').forEach((t, i) => {
-      const panels = document.querySelectorAll('.tab-panel');
-      const tabs = document.querySelectorAll('.tab');
-      if (t.textContent.includes({ channels:'频道列表', match:'匹配测试', sources:'数据源', guide:'使用指南' }[name])) {
-        t.classList.add('active');
-      } else {
-        t.classList.remove('active');
-      }
-    });
-
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.getElementById(`tab-${name}`).classList.add('active');
-  }
-
-  // ---- 加载频道 ----
-  async function loadChannels() {
-    if (!workerUrl) return;
-    try {
-      const res = await fetch(`${workerUrl}/channels.json`);
-      channels = await res.json();
-      filteredChannels = channels;
-      updateStats();
-      renderGroupFilters();
-      renderChannels();
-    } catch(e) {
-      document.getElementById('channelGrid').innerHTML =
-        `<div class="loading" style="color: var(--red);">加载失败: ${e.message}<br>请检查 Worker URL 是否正确</div>`;
-    }
-  }
-
-  function updateStats() {
-    document.getElementById('statTotal').textContent = channels.length;
-    document.getElementById('statHasEpg').textContent = channels.filter(c => c.hasEpg).length;
-    const groups = new Set(channels.map(c => c.group));
-    document.getElementById('statGroups').textContent = groups.size;
-    document.getElementById('statSources').textContent = '查看配置';
-  }
-
-  function renderGroupFilters() {
-    const groups = ['ALL', ...new Set(channels.map(c => c.group))];
-    const bar = document.getElementById('groupFilters');
-    bar.innerHTML = groups.map(g => `
-      <button class="filter-btn ${g === activeGroup ? 'active' : ''}"
-              onclick="filterByGroup('${g}')">
-        ${g === 'ALL' ? '全部' : g}
-      </button>
-    `).join('');
-  }
-
-  function filterByGroup(group) {
-    activeGroup = group;
-    renderGroupFilters();
-    filterChannels();
-  }
-
-  function filterChannels() {
-    const q = document.getElementById('searchInput').value.toLowerCase();
-    filteredChannels = channels.filter(ch => {
-      const groupMatch = activeGroup === 'ALL' || ch.group === activeGroup;
-      if (!groupMatch) return false;
-      if (!q) return true;
-      return ch.name.toLowerCase().includes(q) ||
-             ch.id.toLowerCase().includes(q) ||
-             (ch.aliases || []).some(a => a.toLowerCase().includes(q));
-    });
-    renderChannels();
-  }
-
-  function renderChannels() {
-    const grid = document.getElementById('channelGrid');
-    if (!filteredChannels.length) {
-      grid.innerHTML = '<div class="loading">没有匹配的频道</div>';
-      return;
-    }
-    grid.innerHTML = filteredChannels.map(ch => `
-      <div class="channel-card">
-        <div class="ch-header">
-          <span class="ch-name">${ch.name}</span>
-          <span class="ch-group">${ch.group || ''}</span>
-        </div>
-        <div class="ch-id">${ch.id}</div>
-        <div class="ch-status">
-          <span class="dot ${ch.hasEpg ? 'green' : 'red'}"></span>
-          <span style="color: var(--muted)">
-            ${ch.hasEpg ? `有节目单 (${ch.programmeCount} 条)` : '暂无节目单'}
-          </span>
-        </div>
-        <div class="ch-aliases">
-          ${(ch.aliases || []).slice(0, 6).map(a =>
-            `<span class="alias-tag">${a}</span>`
-          ).join('')}
-          ${(ch.aliases || []).length > 6 ? `<span class="alias-tag">+${ch.aliases.length - 6}</span>` : ''}
-        </div>
-      </div>
-    `).join('');
-  }
-
-  // ---- 匹配测试 ----
-  async function testMatch() {
-    const name = document.getElementById('matchInput').value.trim();
-    if (!name) return;
-    if (!workerUrl) {
-      alert('请先设置 Worker URL');
-      return;
-    }
-
-    const resultEl = document.getElementById('matchResult');
-    resultEl.style.display = 'block';
-    resultEl.textContent = '测试中...';
-    resultEl.className = 'match-result';
-
-    try {
-      const res = await fetch(`${workerUrl}/match?name=${encodeURIComponent(name)}`);
-      const data = await res.json();
-      resultEl.className = `match-result ${data.success ? 'success' : 'error'}`;
-      resultEl.textContent = JSON.stringify(data, null, 2);
-    } catch(e) {
-      resultEl.className = 'match-result error';
-      resultEl.textContent = `请求失败: ${e.message}`;
-    }
-  }
-
-  async function batchTest() {
-    const lines = document.getElementById('batchInput').value.split('\n').map(s => s.trim()).filter(Boolean);
-    if (!lines.length || !workerUrl) return;
-
-    const tbody = document.getElementById('batchResultBody');
-    const resultDiv = document.getElementById('batchResult');
-    resultDiv.style.display = 'block';
-    tbody.innerHTML = `<tr><td colspan="4" style="padding:8px; color:var(--muted)">测试中...</td></tr>`;
-
-    const rows = [];
-    for (const name of lines) {
-      try {
-        const res = await fetch(`${workerUrl}/match?name=${encodeURIComponent(name)}`);
-        const data = await res.json();
-        rows.push({ name, matched: data.matched, success: data.success });
-      } catch(e) {
-        rows.push({ name, matched: null, success: false, error: e.message });
-      }
-    }
-
-    tbody.innerHTML = rows.map(r => `
-      <tr style="border-bottom: 1px solid var(--border);">
-        <td style="padding: 8px;">${r.name}</td>
-        <td style="padding: 8px;">${r.matched ? r.matched.name : '-'}</td>
-        <td style="padding: 8px; font-family: monospace; color: var(--muted);">${r.matched ? r.matched.id : '-'}</td>
-        <td style="padding: 8px;">
-          <span style="color: ${r.success ? 'var(--green)' : 'var(--red)'}">
-            ${r.success ? '✓ 匹配成功' : '✗ 未匹配'}
-          </span>
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  // ---- 数据源展示 ----
-  function renderSources() {
-    const sources = [
-      { name: 'epg.pw 中国大陆', url: 'https://epg.pw/xmltv/epg_CN.xml.gz', enabled: true, type: 'XMLTV URL' },
-      { name: 'epg.pw 香港', url: 'https://epg.pw/xmltv/epg_HK.xml.gz', enabled: true, type: 'XMLTV URL' },
-      { name: 'epg.pw 台湾', url: 'https://epg.pw/xmltv/epg_TW.xml.gz', enabled: true, type: 'XMLTV URL' },
-      { name: '央视官方 API', url: 'api.cntv.cn', enabled: true, type: '内置爬虫' },
-      { name: '电视猫', url: 'lighttv.tvmao.com', enabled: true, type: '内置爬虫' },
-      { name: 'TVB 香港无线', url: 'www.tvb.com', enabled: true, type: '内置爬虫' },
-      { name: 'NOW TV 香港', url: 'www.nowtv.com', enabled: true, type: '内置爬虫' },
-      { name: '台湾宽频', url: 'data.tbc.net.tw', enabled: true, type: '内置爬虫' },
-      { name: '自定义源 1', url: '(未配置)', enabled: false, type: 'XMLTV URL' },
-      { name: '自定义源 2', url: '(未配置)', enabled: false, type: 'XMLTV URL' },
-    ];
-
-    document.getElementById('sourceList').innerHTML = sources.map(s => `
-      <div class="source-card">
-        <div class="src-info">
-          <div class="src-name">${s.name} <span style="color:var(--muted); font-size:11px; font-weight:400;">[${s.type}]</span></div>
-          <div class="src-url">${s.url}</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" ${s.enabled ? 'checked' : ''} disabled>
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-    `).join('');
-  }
-
-  function triggerGrab() {
-    const ghUrl = document.getElementById('actionsLink').href;
-    alert('请前往 GitHub Actions 页面手动触发 "抓取 EPG 节目单" workflow，或等待定时自动执行。\n\n' +
-          '配置路径：仓库 → Actions → 抓取 EPG 节目单 → Run workflow');
-  }
-</script>
-
+        <div id="guideLink"></div>
+      </article>
+      <article class="panel guide">
+        <h2><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>维护频道与实例</h2>
+        <p>这是只读面板。添加别名或新频道需要修改仓库中的 <code>config/channels.yaml</code>，验证后重新生成并发布节目单。</p>
+        <p>默认的 GitHub Actions 工作流计划在北京时间 00:55、08:55 和 21:55 启动。「刷新数据」只会重新读取已发布的结果。</p>
+        <div id="docLinks"></div>
+      </article>
+    </section>
+    <noscript>请启用 JavaScript 以查看节目状态和使用本地匹配。</noscript>
+  </main>
+  <footer class="wrap"><span>Powered by <a href="https://github.com/zqs1qiwan/laobaiepg" target="_blank" rel="noopener noreferrer">LaobaiEPG</a> · <a href="https://epg.pw" target="_blank" rel="noopener noreferrer">epg.pw</a></span><span id="host"></span></footer>
+  <div id="toast" role="status"></div>
 </body>
 </html>

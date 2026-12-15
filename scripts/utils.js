@@ -1,52 +1,15 @@
-/**
- * 通用工具函数
- */
-
-// ============================================================
-// 频道名匹配（Worker 端使用）
-// ============================================================
-
-export function normalizeName(name) {
-  if (!name) return '';
-  return name
-    .toLowerCase()
-    .replace(/[\uff01-\uff5e]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
-    .replace(/\u3000/g, ' ')
-    .replace(/\s+/g, '')
-    .replace(/(高清|标清|hd|4k|8k|uhd|超清|蓝光|\+|\-|_)$/gi, '')
-    .trim();
-}
-
-export function buildAliasIndex(channels) {
-  const index = new Map();
-  for (const ch of channels) {
-    [ch.id, ch.name, ...(ch.aliases || [])].forEach(s => {
-      if (s) {
-        index.set(s, ch);
-        index.set(normalizeName(s), ch);
-      }
-    });
-  }
-  return index;
-}
-
-export function findChannel(name, aliasIndex) {
-  if (!name) return null;
-  if (aliasIndex.has(name)) return aliasIndex.get(name);
-  const norm = normalizeName(name);
-  if (norm && aliasIndex.has(norm)) return aliasIndex.get(norm);
-  const stripped = norm.replace(/[a-z0-9]+$/, '').trim();
-  if (stripped && aliasIndex.has(stripped)) return aliasIndex.get(stripped);
-  return null;
-}
-
-// ============================================================
 // XML 工具（XMLTV 生成器使用）
 // ============================================================
 
+export function cleanText(value) {
+  // XML 1.0 禁止控制字符和孤立的 UTF-16 代理项。
+  return typeof value === 'string'
+    ? value.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '').trim()
+    : '';
+}
+
 export function escapeXml(str) {
-  if (!str) return '';
-  return str
+  return cleanText(str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }

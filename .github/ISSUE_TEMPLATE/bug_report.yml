@@ -5,7 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈！请尽量填写完整信息，方便我们定位问题。
+        提交前可先查看[故障排查指南](https://github.com/zqs1qiwan/laobaiepg/blob/HEAD/docs/troubleshooting.md)。
+        反馈内容公开可见，请移除播放地址、完整播放列表、账号和令牌，截图也请先打码。
 
   - type: input
     id: channel
@@ -16,12 +17,20 @@ body:
     validations:
       required: true
 
+  - type: input
+    id: match_id
+    attributes:
+      label: 匹配到的频道 ID 和节目状态
+      description: 可在管理面板的匹配测试和频道列表中查找
+      placeholder: 例如 zhejiangweishi，部分沿用
+
   - type: dropdown
     id: issue_type
     attributes:
       label: 问题类型
       options:
-        - 节目单完全没有（频道未匹配）
+        - 无法匹配频道名
+        - 已匹配频道但没有节目
         - 节目单不完整（部分时段空白）
         - 节目单内容错误（时间/标题不对）
         - 节目单长时间未更新
@@ -40,15 +49,16 @@ body:
     id: description
     attributes:
       label: 详细描述
-      description: 描述具体现象，如有截图请粘贴
-      placeholder: 例如：浙江卫视4K 在 TiviMate 里显示"无节目单"，其他频道正常
+      description: 请给出具体日期、时段、时区、预期节目和实际现象，说明是否尝试过完整节目单
+      placeholder: 例如 12 月 15 日北京时间 19 点，浙江卫视在大陆分表中空白，切换到完整节目单后正常
     validations:
       required: true
 
   - type: input
     id: epg_url
     attributes:
-      label: 使用的 EPG 地址
-      placeholder: 例如：https://laobaiepg.laobaitv.net/guide.xml.gz
+      label: 使用的节目单文件名
+      description: 只需要文件名，不要粘贴私人订阅链接
+      placeholder: 例如 guide_mainland.xml.gz
     validations:
       required: false

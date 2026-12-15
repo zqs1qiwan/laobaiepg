@@ -6,7 +6,7 @@ import { escapeXml, formatXmltvTime } from './utils.js';
 
 const HEADER = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE tv SYSTEM "xmltv.dtd">
-<tv generator-info-name="laobaiepg" generator-info-url="https://github.com/laobaiepg">
+<tv generator-info-name="laobaiepg" generator-info-url="https://github.com/zqs1qiwan/laobaiepg">
 `;
 
 export function generateXmltv(channels, epgData, filterGroups = []) {
@@ -26,13 +26,19 @@ export function generateXmltv(channels, epgData, filterGroups = []) {
   return parts.join('');
 }
 
+export function logoUrl(channel) {
+  const logo = channel.logo || channel.name;
+  if (/^https?:\/\//i.test(logo)) return logo;
+  return 'https://logo.laobaitv.net/' + logo.replace(/\s+/g, '');
+}
+
 function channelTag(ch) {
   const lines = [`  <channel id="${escapeXml(ch.id)}">`,
     `    <display-name lang="zh">${escapeXml(ch.name)}</display-name>`];
-  for (const alias of (ch.aliases || []).slice(0, 5)) {
+  for (const alias of new Set(ch.aliases ?? [])) {
     if (alias !== ch.name) lines.push(`    <display-name lang="zh">${escapeXml(alias)}</display-name>`);
   }
-  if (ch.logo) lines.push(`    <icon src="${escapeXml(ch.logo)}"/>`);
+  lines.push(`    <icon src="${escapeXml(logoUrl(ch))}"/>`);
   lines.push('  </channel>');
   return lines.join('\n') + '\n';
 }
@@ -47,6 +53,7 @@ function programmeTag(channelId, prog) {
     `    <title lang="zh">${escapeXml(prog.title || '')}</title>`,
   ];
   if (prog.desc) lines.push(`    <desc lang="zh">${escapeXml(prog.desc)}</desc>`);
+  if (prog.icon) lines.push(`    <icon src="${escapeXml(prog.icon)}"/>`);
   lines.push('  </programme>');
   return lines.join('\n') + '\n';
 }

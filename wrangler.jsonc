@@ -12,6 +12,15 @@
   // 文档: https://developers.cloudflare.com/workers/wrangler/configuration/
   "name": "laobaiepg",
   "main": "worker/index.js",
+  // 由 Worker 统一分发面板资源，保留根路径的 JSON 内容协商。
+  "assets": {
+    "directory": "./admin",
+    "binding": "PANEL_ASSETS",
+    "run_worker_first": true
+  },
+  "rules": [
+    { "type": "Text", "globs": ["**/*.svg", "**/*.html"], "fallthrough": true }
+  ],
   "compatibility_date": "2024-01-01",
   "compatibility_flags": ["nodejs_compat"],
 

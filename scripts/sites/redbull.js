@@ -21,7 +21,7 @@
  *   redbullactionreel → 69a66f02-21fd-42a1-be5b-6965541cfe6a
  */
 
-import { fetchWithRetry, logger } from '../utils.js';
+import { fetchWithRetry, logger, formatBeijingDateDash } from '../utils.js';
 
 const API_BASE = 'https://tv-api.redbull.com/guides/v5/rbtv/zh_CN/cn';
 const CHANNEL_PREFIX = 'rrn:content:video-channels:';
@@ -42,14 +42,9 @@ const HEADERS = {
  * @param {Date}   date      - 日期（北京时间 midnight 的 UTC 基准）
  * @returns {Array} [{start, stop, title, desc, icon}]
  */
-export async function getEpgRedbull(channel, channelId, date) {
-  // 计算 date 对应的北京日期
-  const bjDate = new Date(date.getTime() + 8 * 3600000);
-  const bjDateStr = `${bjDate.getUTCFullYear()}-${String(bjDate.getUTCMonth() + 1).padStart(2, '0')}-${String(bjDate.getUTCDate()).padStart(2, '0')}`;
-
-  // 当前北京日期
-  const nowBj = new Date(Date.now() + 8 * 3600000);
-  const todayStr = `${nowBj.getUTCFullYear()}-${String(nowBj.getUTCMonth() + 1).padStart(2, '0')}-${String(nowBj.getUTCDate()).padStart(2, '0')}`;
+export async function getEpgRedbull(channel, channelId, date, retries = 2) {
+  const bjDateStr = formatBeijingDateDash(date);
+  const todayStr = formatBeijingDateDash(new Date());
 
   // API 只有当天数据，非今天跳过
   if (bjDateStr !== todayStr) {
@@ -60,43 +55,39 @@ export async function getEpgRedbull(channel, channelId, date) {
   const url = `${API_BASE}/${CHANNEL_PREFIX}${channelId}`;
   const epgs = [];
 
-  try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 2, 15000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 15000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const data = await res.json();
-    const cards = data.cards || [];
+  const data = await res.json();
+  const cards = data.cards || [];
 
-    for (const card of cards) {
-      const title = (card.title || '').trim();
-      if (!title) continue;
+  for (const card of cards) {
+    const title = (card.title || '').trim();
+    if (!title) continue;
 
-      const startStr = card.start_time;
-      const stopStr = card.end_time;
-      if (!startStr) continue;
+    const startStr = card.start_time;
+    const stopStr = card.end_time;
+    if (!startStr) continue;
 
-      const start = new Date(startStr);
-      const stop = stopStr ? new Date(stopStr) : null;
+    const start = new Date(startStr);
+    const stop = stopStr ? new Date(stopStr) : null;
 
-      if (isNaN(start.getTime())) continue;
+    if (isNaN(start.getTime())) continue;
 
-      // 描述：优先用 short_description，fallback 到 subheading
-      const desc = (card.short_description || card.subheading || '').trim();
+    // 描述：优先用 short_description，fallback 到 subheading
+    const desc = (card.short_description || card.subheading || '').trim();
 
-      // 缩略图（landscape 格式，替换 {im} 占位符为 1280x720）
-      let icon = '';
-      const lr = card.media_resources?.rbtv_display_art_landscape?.url;
-      if (lr) {
-        icon = lr.replace('{im}', '1280x720');
-      }
-
-      epgs.push({ start, stop, title, desc, icon });
+    // 缩略图（landscape 格式，替换 {im} 占位符为 1280x720）
+    let icon = '';
+    const lr = card.media_resources?.rbtv_display_art_landscape?.url;
+    if (lr) {
+      icon = lr.replace('{im}', '1280x720');
     }
 
-    logger.info(`[redbull] ${channel.name} (${channelId}) ${bjDateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[redbull] ${channel.name} (${channelId}) ${bjDateStr} 失败: ${err.message}`);
+    epgs.push({ start, stop, title, desc, icon });
   }
+
+  logger.debug(`[redbull] ${channel.name} (${channelId}) ${bjDateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

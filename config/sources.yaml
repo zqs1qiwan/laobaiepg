@@ -2,7 +2,7 @@
 #
 # 数据源类型（在 channels.yaml 的 sources[] 中使用）：
 #   epgpw_api  - epg.pw JSON API（主力数据源，实时无缓存）
-#   tvmao      - 电视猫（北京各子频道等 epg.pw 没有的频道）
+#   tvmao      - 电视猫（卫视、地方台等）
 #   cctv       - 央视官方 API（备用）
 #   cntv       - 央视网（批量API，覆盖广）
 #   tvb        - 香港无线电视（备用）
@@ -13,23 +13,25 @@
 #   shaanxi    - 陕西广电（仅当天）
 #   iqilu      - 齐鲁网（仅当天）
 #   tdm        - 澳门广播电视
+#   redbull    - Red Bull TV（滚动节目表）
 
 # ========================================================
 # 全局抓取设置
 # ========================================================
 crawl:
   days: 7               # 默认抓取天数（epgpw_api、cctv、cntv、tvb、nowtv、tbc、tdm 用）
-  retry: 2              # 失败重试次数
-  delay: 300            # 请求间隔毫秒（防止被限速）
+  retry: 2              # 单次请求的网络错误、429 和 5xx 重试次数
+  delay: 300            # 同一来源请求间隔（毫秒），不同来源可并行
+  failure_limit: 3      # 连续网络失败且重试耗尽后，本轮暂停该源（0 关闭）
   change_source: true   # 主数据源失败时自动切换备用源
 
   # ---- 各数据源独立天数配置 ----
   # 不同数据源可用数据天数差异很大，统一用 7 天会导致：
   #   - 仅当天源浪费 6/7 请求（全部返回异常/空）
-  #   - tvmao 请求量过大触发限速 → 退避 5 分钟 × N 次 → 超时
+  #   - tvmao 请求量过大触发限速 → 多次退避 → 超时
   source_days:
-    epgpw_api: 7         # 无限速，7 天没问题
-    tvmao: 2             # 限速阈值~125次/IP，2天×43频道=86次安全线
+    epgpw_api: 7         # 按天查询，合并相邻日期的重叠数据
+    tvmao: 2             # 限制请求量，触发限速后退避
     cctv: 7              # 官方 API，稳定
     cntv: 7              # 官方 API，支持多天
     tvb: 7               # 稳定
@@ -56,13 +58,13 @@ output:
 
     - id: "mainland"
       filename: "guide_mainland.xml"
-      groups: ["央视", "卫视", "卫星", "数字付费"]
+      groups: ["央视", "卫视", "卫星", "数字付费", "地方台", "少儿"]
       note: "中国大陆频道"
 
     - id: "hktw"
       filename: "guide_hktw.xml"
       groups: ["港澳台"]
-      note: "香港台湾频道"
+      note: "港澳台频道"
 
     - id: "overseas"
       filename: "guide_overseas.xml"

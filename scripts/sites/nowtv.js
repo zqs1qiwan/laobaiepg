@@ -10,36 +10,32 @@ const HEADERS = {
   'Accept': 'application/json',
 };
 
-export async function getEpgNowtv(channel, channelId, date) {
+export async function getEpgNowtv(channel, channelId, date, retries = 2) {
   const epgs = [];
   const dateStr = formatBeijingDateDash(date); // "2024-01-01"（北京时间）
 
   const url = `https://www.nowtv.com/api/cmsoperation/getSchedule?lang=zh&date=${dateStr}&channelno=${channelId}`;
 
-  try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 2, 10000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 10000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const json = await res.json();
-    const progs = json?.result?.programmes || json?.data || [];
+  const json = await res.json();
+  const progs = json?.result?.programmes || json?.data || [];
 
-    for (const prog of progs) {
-      const title = prog.programmeName || prog.title || prog.name || '';
-      const startStr = prog.startTime || prog.start;
-      const endStr = prog.endTime || prog.end;
+  for (const prog of progs) {
+    const title = prog.programmeName || prog.title || prog.name || '';
+    const startStr = prog.startTime || prog.start;
+    const endStr = prog.endTime || prog.end;
 
-      if (!title || !startStr) continue;
+    if (!title || !startStr) continue;
 
-      const start = new Date(startStr);
-      const stop = endStr ? new Date(endStr) : null;
+    const start = new Date(startStr);
+    const stop = endStr ? new Date(endStr) : null;
 
-      epgs.push({ start, stop, title, desc: prog.synopsis || prog.desc || '' });
-    }
-
-    logger.info(`[nowtv] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[nowtv] ${channel.name} (${channelId}) ${dateStr} 失败: ${err.message}`);
+    epgs.push({ start, stop, title, desc: prog.synopsis || prog.desc || '' });
   }
+
+  logger.debug(`[nowtv] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

@@ -24,13 +24,7 @@ const BASE_URL = 'https://qidian.sxtvs.com/api/v3/program/tv';
  * 将 HH:MM 时间字符串（北京时间）和日期组合成 UTC Date 对象
  */
 function parseBeijingTime(dateObj, timeStr) {
-  // dateObj 是当天 0:00 UTC 基准（由 grab.js 传入）
-  // 取北京时间的年月日
-  const bjDate = new Date(dateObj.getTime() + 8 * 3600 * 1000);
-  const year = bjDate.getUTCFullYear();
-  const month = String(bjDate.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(bjDate.getUTCDate()).padStart(2, '0');
-  return new Date(`${year}-${month}-${day}T${timeStr}:00+08:00`);
+  return new Date(formatBeijingDateDash(dateObj) + 'T' + timeStr + '+08:00');
 }
 
 /**
@@ -41,76 +35,55 @@ function parseBeijingTime(dateObj, timeStr) {
  * @param {Date}   date       - 日期（北京时间 midnight 的 UTC 基准）
  * @returns {Array} [{start, stop, title, desc}]
  */
-export async function getEpgShaanxi(channel, channelKey, date) {
+export async function getEpgShaanxi(channel, channelKey, date, retries = 2) {
   const epgs = [];
   const dateStr = formatBeijingDateDash(date);
   const url = `${BASE_URL}?channel=${channelKey}`;
 
-  try {
-    const res = await fetchWithRetry(
-      url,
-      {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Referer': 'http://m.snrtv.com/snrtv_tv/index.html',
-        },
+  const res = await fetchWithRetry(
+    url,
+    {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Referer': 'http://m.snrtv.com/snrtv_tv/index.html',
       },
-      2,
-      15000
-    );
+    },
+    retries,
+    15000
+  );
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const body = await res.text();
+  const body = await res.text();
 
-    // 提取 JSONP 数据: var snr_Playlist = [...]
-    const match = body.match(/=\s*(\[[\s\S]*\])/);
-    if (!match) throw new Error('未找到节目单数据');
+  // 提取 JSONP 数据: var snr_Playlist = [...]
+  const match = body.match(/=\s*(\[[\s\S]*\])/);
+  if (!match) throw new Error('未找到节目单数据');
 
-    const programs = JSON.parse(match[1]);
-    if (!Array.isArray(programs) || programs.length === 0) {
-      throw new Error('节目单为空');
-    }
-
-    for (let i = 0; i < programs.length; i++) {
-      const prog = programs[i];
-      const { start, end, name } = prog;
-      if (!start || !name) continue;
-
-      const startTime = parseBeijingTime(date, start);
-
-      // end 时间：优先用节目自带的 end，否则用下一条的 start
-      let stopTime;
-      if (end) {
-        stopTime = parseBeijingTime(date, end);
-        // 如果 end <= start（跨午夜），加一天
-        if (stopTime <= startTime) {
-          stopTime = new Date(stopTime.getTime() + 24 * 3600 * 1000);
-        }
-      } else if (i + 1 < programs.length) {
-        stopTime = parseBeijingTime(date, programs[i + 1].start);
-        if (stopTime <= startTime) {
-          stopTime = new Date(stopTime.getTime() + 24 * 3600 * 1000);
-        }
-      } else {
-        // 最后一条节目，结束时间设为 23:59
-        stopTime = parseBeijingTime(date, '23:59');
-      }
-
-      if (isNaN(startTime.getTime()) || isNaN(stopTime.getTime())) continue;
-
-      epgs.push({
-        start: startTime,
-        stop: stopTime,
-        title: name.trim(),
-        desc: '',
-      });
-    }
-
-    logger.info(`[shaanxi] ${channel.name} (key=${channelKey}) ${dateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[shaanxi] ${channel.name} (key=${channelKey}) ${dateStr} 失败: ${err.message}`);
+  const programs = JSON.parse(match[1]);
+  if (!Array.isArray(programs) || programs.length === 0) {
+    throw new Error('节目单为空');
   }
+
+  for (let i = 0; i < programs.length; i++) {
+    const prog = programs[i];
+    const { start, end, name } = prog;
+    if (!start || !name) continue;
+
+    const startTime = parseBeijingTime(date, start);
+
+    let stopTime = end ? parseBeijingTime(date, end) : null;
+    if (stopTime && stopTime < startTime) stopTime = new Date(+stopTime + 86400000);
+
+    epgs.push({
+      start: startTime,
+      stop: stopTime,
+      title: name.trim(),
+      desc: '',
+    });
+  }
+
+  logger.debug(`[shaanxi] ${channel.name} (key=${channelKey}) ${dateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

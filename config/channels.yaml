@@ -17,6 +17,7 @@ channels:
   - CGTN
   - 中国国际电视台
   - CGTNEnglish
+  - CGTN English
   - CGTN英语
   - CGTN新闻
   - CGTN News
@@ -170,6 +171,8 @@ channels:
   - BTV2
   - BRTV文艺
   sources:
+  - type: epgpw_api
+    id: '586583'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '135'
@@ -185,6 +188,8 @@ channels:
   - BTV6
   - BRTV体育休闲
   sources:
+  - type: epgpw_api
+    id: '587165'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '138'
@@ -199,6 +204,8 @@ channels:
   - BTV4
   - BRTV影视
   sources:
+  - type: epgpw_api
+    id: '586572'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '137'
@@ -213,6 +220,8 @@ channels:
   - BTV5
   - BRTV财经
   sources:
+  - type: epgpw_api
+    id: '586643'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '133'
@@ -227,6 +236,8 @@ channels:
   - BTV7
   - BRTV生活
   sources:
+  - type: epgpw_api
+    id: '586659'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '139'
@@ -241,6 +252,8 @@ channels:
   - BTV9
   - BRTV新闻
   sources:
+  - type: epgpw_api
+    id: '586613'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '141'
@@ -260,6 +273,8 @@ channels:
   - BTV卡酷
   - BRTV卡酷少儿
   sources:
+  - type: epgpw_api
+    id: '586173'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '142'
@@ -275,6 +290,8 @@ channels:
   - BTV12
   - BRTV纪实科教
   sources:
+  - type: epgpw_api
+    id: '586931'
   # [2026-10-24 归档] BRTV 官方 EPG 接口 dynamic.rbc.cn 已下线（多 DNS NXDOMAIN），暂停 brtv 源
   # - type: brtv
   #   id: '136'
@@ -296,7 +313,7 @@ channels:
   - type: cntv
     id: cctv1
   - type: epgpw_api
-    id: '494985'
+    id: '545932'
 - id: CCTV2
   name: CCTV-2 财经
   group: 央视
@@ -311,7 +328,7 @@ channels:
   - type: cntv
     id: cctv2
   - type: epgpw_api
-    id: '494986'
+    id: '545933'
   logo: CCTV2
 - id: CCTV3
   name: CCTV-3 综艺
@@ -327,7 +344,7 @@ channels:
   - type: cntv
     id: cctv3
   - type: epgpw_api
-    id: '494987'
+    id: '545934'
   logo: CCTV3
 - id: CCTV4
   name: CCTV-4 中文国际
@@ -339,11 +356,12 @@ channels:
   - 中央四套
   - 央视中文国际
   - CCTV4中文国际
+  - CCTV-4 (亚洲)
   sources:
   - type: cntv
     id: cctv4
   - type: epgpw_api
-    id: '494988'
+    id: '545935'
   logo: CCTV4
 - id: CCTV5
   name: CCTV-5 体育
@@ -359,7 +377,7 @@ channels:
   - type: cntv
     id: cctv5
   - type: epgpw_api
-    id: '494989'
+    id: '545936'
   logo: CCTV5
 - id: CCTV5+
   name: CCTV-5+ 体育赛事
@@ -375,7 +393,7 @@ channels:
   - type: cntv
     id: cctv5plus
   - type: epgpw_api
-    id: '494990'
+    id: '545937'
   logo: CCTV5+
 - id: CCTV6
   name: CCTV-6 电影
@@ -391,7 +409,7 @@ channels:
   - type: cntv
     id: cctv6
   - type: epgpw_api
-    id: '494991'
+    id: '545938'
   logo: CCTV6
 - id: CCTV7
   name: CCTV-7 国防军事
@@ -408,7 +426,7 @@ channels:
   - type: cntv
     id: cctv7
   - type: epgpw_api
-    id: '494992'
+    id: '545939'
   logo: CCTV7
 - id: CCTV8
   name: CCTV-8 电视剧
@@ -424,7 +442,7 @@ channels:
   - type: cntv
     id: cctv8
   - type: epgpw_api
-    id: '494993'
+    id: '545940'
   logo: CCTV8
 - id: CCTV9
   name: CCTV-9 纪录
@@ -440,7 +458,7 @@ channels:
   - type: cntv
     id: cctvjilu
   - type: epgpw_api
-    id: '494994'
+    id: '545941'
   logo: CCTV9
 - id: CCTV10
   name: CCTV-10 科教
@@ -456,7 +474,7 @@ channels:
   - type: cntv
     id: cctv10
   - type: epgpw_api
-    id: '494995'
+    id: '545942'
   logo: CCTV10
 - id: CCTV11
   name: CCTV-11 戏曲
@@ -472,7 +490,7 @@ channels:
   - type: cntv
     id: cctv11
   - type: epgpw_api
-    id: '494996'
+    id: '545943'
   logo: CCTV11
 - id: CCTV12
   name: CCTV-12 社会与法
@@ -487,7 +505,7 @@ channels:
   - type: cntv
     id: cctv12
   - type: epgpw_api
-    id: '494997'
+    id: '545944'
   logo: CCTV12
 - id: CCTV13
   name: CCTV-13 新闻
@@ -503,7 +521,7 @@ channels:
   - type: cntv
     id: cctv13
   - type: epgpw_api
-    id: '494998'
+    id: '545945'
   logo: CCTV13
 - id: CCTV14
   name: CCTV-14 少儿
@@ -519,7 +537,7 @@ channels:
   - type: cntv
     id: cctvchild
   - type: epgpw_api
-    id: '494999'
+    id: '545946'
   logo: CCTV14
 - id: CCTV15
   name: CCTV-15 音乐
@@ -535,7 +553,7 @@ channels:
   - type: cntv
     id: cctv15
   - type: epgpw_api
-    id: '495000'
+    id: '545947'
   logo: CCTV15
 - id: CCTV16
   name: CCTV-16 奥林匹克
@@ -549,7 +567,7 @@ channels:
   - type: cntv
     id: cctv16
   - type: epgpw_api
-    id: '495083'
+    id: '545948'
   logo: CCTV16
 - id: CCTV17
   name: CCTV-17 农业农村
@@ -563,7 +581,7 @@ channels:
   - type: cntv
     id: cctv17
   - type: epgpw_api
-    id: '495001'
+    id: '545949'
   logo: CCTV17
 - id: hunanweishi
   name: 湖南卫视
@@ -582,7 +600,7 @@ channels:
   - type: cntv
     id: hunan
   - type: epgpw_api
-    id: '495005'
+    id: '545960'
   logo: 湖南卫视
 - id: zhejiangweishi
   name: 浙江卫视
@@ -598,7 +616,7 @@ channels:
   - type: tvmao
     id: ZJTV-ZJTV1
   - type: epgpw_api
-    id: '495006'
+    id: '545962'
   - type: cntv
     id: zhejiang
   logo: 浙江卫视
@@ -619,7 +637,7 @@ channels:
   - type: cntv
     id: jiangsu
   - type: epgpw_api
-    id: '495007'
+    id: '545963'
   logo: 江苏卫视
 - id: dongfangweishi
   name: 东方卫视
@@ -638,7 +656,7 @@ channels:
   - type: cntv
     id: dongfang
   - type: epgpw_api
-    id: '495009'
+    id: '545959'
   logo: 东方卫视
 - id: anhuiweishi
   name: 安徽卫视
@@ -652,7 +670,7 @@ channels:
   - type: tvmao
     id: AHTV-AHTV1
   - type: epgpw_api
-    id: '495010'
+    id: '545966'
   - type: cntv
     id: anhui
   logo: 安徽卫视
@@ -670,7 +688,7 @@ channels:
   - type: tvmao
     id: SDTV-SDTV1
   - type: epgpw_api
-    id: '495015'
+    id: '545961'
   - type: cntv
     id: shandong
   logo: 山东卫视
@@ -850,7 +868,7 @@ channels:
   - type: tvmao
     id: SCTV-SCTV1
   - type: epgpw_api
-    id: '495032'
+    id: '545980'
   - type: cntv
     id: sichuan
   logo: 四川卫视
@@ -865,7 +883,7 @@ channels:
   - type: tvmao
     id: HNTV-HNTV1
   - type: epgpw_api
-    id: '495024'
+    id: '545985'
   - type: cntv
     id: henan
   logo: 河南卫视
@@ -883,7 +901,7 @@ channels:
   - type: tvmao
     id: GDTV-GDTV1
   - type: epgpw_api
-    id: '495011'
+    id: '545964'
   - type: cntv
     id: guangdong
   logo: 广东卫视
@@ -898,7 +916,7 @@ channels:
   - type: tvmao
     id: CCQTV-CCQTV1
   - type: epgpw_api
-    id: '495017'
+    id: '545975'
   - type: cntv
     id: chongqing
   logo: 重庆卫视
@@ -914,7 +932,7 @@ channels:
   - type: tvmao
     id: LNTV-LNTV1
   - type: epgpw_api
-    id: '495013'
+    id: '545968'
   - type: cntv
     id: liaoning
   logo: 辽宁卫视
@@ -929,7 +947,7 @@ channels:
   - type: tvmao
     id: HUBEI-HUBEI1
   - type: epgpw_api
-    id: '495025'
+    id: '545987'
   - type: cntv
     id: hubei
   logo: 湖北卫视
@@ -947,7 +965,7 @@ channels:
   - type: cntv
     id: jiangxi
   - type: epgpw_api
-    id: '495026'
+    id: '545976'
   logo: 江西卫视
 - id: shanxiweishi
   name: 山西卫视
@@ -961,7 +979,7 @@ channels:
   - type: tvmao
     id: SXTV-SXTV1
   - type: epgpw_api
-    id: '495030'
+    id: '545977'
   logo: 山西卫视
 - id: shaanxiweishi
   name: 陕西卫视
@@ -988,7 +1006,7 @@ channels:
   - type: tvmao
     id: YNTV-YNTV1
   - type: epgpw_api
-    id: '495034'
+    id: '545974'
   - type: cntv
     id: yunnan
   logo: 云南卫视
@@ -1003,7 +1021,7 @@ channels:
   - type: tvmao
     id: GUIZOUTV-GUIZOUTV1
   - type: epgpw_api
-    id: '495021'
+    id: '545983'
   - type: cntv
     id: guizhou
   logo: 贵州卫视
@@ -1018,7 +1036,7 @@ channels:
   - type: tvmao
     id: GSTV-GSTV1
   - type: epgpw_api
-    id: '495019'
+    id: '545967'
   - type: cntv
     id: gansu
   logo: 甘肃卫视
@@ -1033,7 +1051,7 @@ channels:
   - type: tvmao
     id: HLJTV-HLJTV1
   - type: epgpw_api
-    id: '495023'
+    id: '545986'
   - type: cntv
     id: heilongjiang
   logo: 黑龙江卫视
@@ -1050,7 +1068,7 @@ channels:
   - type: cntv
     id: jilin
   - type: epgpw_api
-    id: '495027'
+    id: '545988'
   logo: 吉林卫视
 - id: tianjinweishi
   name: 天津卫视
@@ -1064,7 +1082,7 @@ channels:
   - type: tvmao
     id: TJTV-TJTV1
   - type: epgpw_api
-    id: '495016'
+    id: '545981'
   - type: cntv
     id: tianjin
   logo: 天津卫视
@@ -1080,7 +1098,7 @@ channels:
   - type: tvmao
     id: TCTC-TCTC1
   - type: epgpw_api
-    id: '495014'
+    id: '545969'
   logo: 旅游卫视
 - id: neimengguweishi
   name: 内蒙古卫视
@@ -1094,7 +1112,7 @@ channels:
   - type: tvmao
     id: NMGTV-NMGTV1
   - type: epgpw_api
-    id: '495028'
+    id: '545970'
   - type: cntv
     id: neimenggu
   logo: 内蒙古卫视
@@ -1109,7 +1127,7 @@ channels:
   - type: tvmao
     id: XJTV-XJTV1
   - type: epgpw_api
-    id: '495033'
+    id: '545991'
   - type: cntv
     id: xinjiang
   logo: 新疆卫视
@@ -1126,7 +1144,7 @@ channels:
   - type: cntv
     id: xizang
   - type: epgpw_api
-    id: '495043'
+    id: '545990'
   logo: 西藏卫视
 - id: ningxiaweishi
   name: 宁夏卫视
@@ -1139,7 +1157,7 @@ channels:
   - type: tvmao
     id: NXTV-NXTV2
   - type: epgpw_api
-    id: '495029'
+    id: '545971'
   - type: cntv
     id: ningxia
   logo: 宁夏卫视
@@ -1154,7 +1172,7 @@ channels:
   - type: tvmao
     id: QHTV-QHTV1
   - type: epgpw_api
-    id: '495035'
+    id: '545972'
   - type: cntv
     id: qinghai
   logo: 青海卫视
@@ -1239,7 +1257,7 @@ channels:
   - 香港ViuTV
   sources:
   - type: epgpw_api
-    id: '410274'
+    id: '565569'
   logo: VIU TV
 - id: nowxinwen
   name: Now 新闻台
@@ -1297,7 +1315,7 @@ channels:
   - TaiwanCTI
   sources:
   - type: epgpw_api
-    id: '457333'
+    id: '456508'
   logo: 中视HD
 - id: huashi
   name: 华视
@@ -1346,13 +1364,11 @@ channels:
     id: '456557'
   logo: TVBS
 - id: chcgaoqingdianying
-  name: CHC 影迷电影
+  name: CHC 高清电影
   group: 数字付费
   aliases:
   - CHC高清电影
   - CHC高清
-  - CHC影迷电影
-  - CHCCinephile
   - CHCHd
   - chcgaoqingdianying
   sources:
@@ -1370,7 +1386,7 @@ channels:
   - chcdongzuodianying
   sources:
   - type: epgpw_api
-    id: '495049'
+    id: '539759'
   logo: CHC动作电影
 - id: chcjiatingdianying
   name: CHC 家庭电影
@@ -1384,13 +1400,14 @@ channels:
   - chcjiatingdianying
   sources:
   - type: epgpw_api
-    id: '495050'
+    id: '539900'
   logo: CHC家庭影院
 - id: chcyingmidianying
   name: CHC 影迷电影
   group: 数字付费
   aliases:
   - CHC影迷电影
+  - CHCCinephile
   - CHC精品电影
   - CHC精品
   - CHCHits
@@ -1413,7 +1430,6 @@ channels:
   - cgtnjilupin
   - CGTN英文纪录
   - CGTN-英文纪录
-  - CGTN English
   sources:
   - type: tvmao
     id: CCTV-CCTV18
@@ -1430,9 +1446,9 @@ channels:
   - 央视4K
   sources:
   - type: cntv
-    id: cctv1
+    id: cctv4k
   - type: epgpw_api
-    id: '495048'
+    id: '539634'
   logo: CCTV4K
 - id: cctv4ouzhou
   name: CCTV-4 欧洲
@@ -1447,7 +1463,7 @@ channels:
   - type: cntv
     id: cctveurope
   - type: epgpw_api
-    id: '495003'
+    id: '545951'
   logo: CCTV4欧洲
 - id: cctv4meizhou
   name: CCTV-4 美洲
@@ -1462,7 +1478,7 @@ channels:
   - type: cntv
     id: cctvamerica
   - type: epgpw_api
-    id: '495004'
+    id: '545952'
   logo: CCTV4美洲
 - id: zhongguojiaoyu1tai
   name: 中国教育电视台一频道
@@ -1476,7 +1492,7 @@ channels:
   - zhongguojiaoyu1tai
   sources:
   - type: epgpw_api
-    id: '495045'
+    id: '545953'
   logo: 中国教育1台
 - id: zhongguojiaoyu2tai
   name: 中国教育电视台二频道
@@ -1490,7 +1506,7 @@ channels:
   - zhongguojiaoyu2tai
   sources:
   - type: epgpw_api
-    id: '495046'
+    id: '545954'
   logo: 中国教育2台
 - id: zhongguojiaoyu4tai
   name: 中国教育电视台四频道
@@ -1504,7 +1520,7 @@ channels:
   - zhongguojiaoyu4tai
   sources:
   - type: epgpw_api
-    id: '495082'
+    id: '545956'
   logo: 中国教育4台
 - id: guangxiweishi
   name: 广西卫视
@@ -1517,7 +1533,7 @@ channels:
   - type: tvmao
     id: GUANXI-GUANXI1
   - type: epgpw_api
-    id: '495020'
+    id: '545982'
   - type: cntv
     id: guangxi
   logo: 广西卫视
@@ -1543,7 +1559,7 @@ channels:
   - liyuanpindao
   sources:
   - type: epgpw_api
-    id: '495051'
+    id: '539775'
   logo: 梨园频道
 - id: kuailechuidiao
   name: 快乐垂钓
@@ -1553,7 +1569,7 @@ channels:
   - HappyFishing
   sources:
   - type: epgpw_api
-    id: '495074'
+    id: '586928'
   - type: tvmao
     id: KUAILECHUIDIAO-KUAILECHUIDIAO
   logo: 快乐垂钓
@@ -1594,7 +1610,7 @@ channels:
   - type: tvmao
     id: BTV-BTV1
   - type: epgpw_api
-    id: '495008'
+    id: '545957'
   - type: cntv
     id: btv1
   logo: 北京卫视
@@ -1640,7 +1656,7 @@ channels:
   - type: tvmao
     id: SZTV-SZTV1
   - type: epgpw_api
-    id: '495012'
+    id: '545979'
   - type: cntv
     id: shenzhen
   logo: 深圳卫视
@@ -1660,7 +1676,7 @@ channels:
   - type: tvmao
     id: FJTV-FJTV2
   - type: epgpw_api
-    id: '495018'
+    id: '545965'
   - type: cntv
     id: dongnan
   logo: 东南卫视
@@ -1677,7 +1693,7 @@ channels:
   - type: cntv
     id: xiamen
   - type: epgpw_api
-    id: '495040'
+    id: '545973'
   logo: 厦门卫视
 - id: sanshaweishi
   name: 三沙卫视
@@ -1690,7 +1706,7 @@ channels:
   - type: tvmao
     id: SANSHATV-SANSHATV
   - type: epgpw_api
-    id: '495044'
+    id: '539632'
   logo: 三沙卫视
 - id: hebeiweishi
   name: 河北卫视
@@ -1703,7 +1719,7 @@ channels:
   - type: tvmao
     id: HEBEI-HEBEI1
   - type: epgpw_api
-    id: '495022'
+    id: '545984'
   - type: cntv
     id: hebei
   logo: 河北卫视
@@ -2244,7 +2260,7 @@ channels:
   - type: tvmao
     id: HXTV-HXTV
   - type: epgpw_api
-    id: '495002'
+    id: '572183'
   logo: 海峡卫视
 - id: wushushijie
   name: 武术世界
@@ -2277,7 +2293,7 @@ channels:
   - huanqiulvyou
   sources:
   - type: epgpw_api
-    id: '495078'
+    id: '573587'
   logo: 环球旅游
 - id: faxianzhilv
   name: 发现之旅
@@ -2380,7 +2396,9 @@ channels:
   - 江苏国际频道
   - 江苏国际
   - JiangsuIntl
-  sources: []
+  sources:
+  - type: epgpw_api
+    id: '539815'
   logo: 江苏国际频道
 - id: jiangsuxiuxiantiyu
   name: 江苏休闲体育频道

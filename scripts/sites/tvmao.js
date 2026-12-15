@@ -4,7 +4,7 @@
  * API: GET https://lighttv.tvmao.com/qa/qachannelschedule?epgCode={shortId}&op=getProgramByChnid&epgName=&isNew=on&day={dayParam}
  */
 
-import { logger } from '../utils.js';
+import { logger, sleep } from '../utils.js';
 
 const LIGHTTV_BASE = 'https://lighttv.tvmao.com/qa/qachannelschedule';
 
@@ -14,35 +14,13 @@ const LIGHTTV_HEADERS = {
   'Referer': 'https://www.tvmao.com/',
 };
 
-// ---------- 并发控制：Semaphore ----------
-
-class Semaphore {
-  constructor(max) {
-    this.max = max;
-    this.current = 0;
-    this.queue = [];
-  }
-  acquire() {
-    return new Promise((resolve) => {
-      if (this.current < this.max) { this.current++; resolve(); }
-      else { this.queue.push(resolve); }
-    });
-  }
-  release() {
-    if (this.queue.length > 0) { this.queue.shift()(); }
-    else { this.current--; }
-  }
-}
-
-/** 全局信号量：最多同时 1 个请求（降低并发，减少限速风险） */
-const semaphore = new Semaphore(1);
-
+// 请求串行化由 crawl.js 按源管理。
 // ---------- 全局限速状态 ----------
 
 let rateLimitUntil = 0;
 /** 本次运行累计被限速次数 */
 let totalRateLimitHits = 0;
-/** 连续限速次数达到此阈值后，跳过所有后续 tvmao 请求 */
+/** 累计限速次数达到此阈值后，跳过所有后续 tvmao 请求 */
 const CIRCUIT_BREAKER_THRESHOLD = 3;
 
 const RATE_LIMIT_WAIT_MS = 2 * 60 * 1000; // 2 分钟（从 5 分钟降低）
@@ -69,22 +47,10 @@ export function isTvmaoCircuitBroken() {
 
 // ---------- 工具函数 ----------
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = () => Math.floor(1500 + Math.random() * 1500); // 1.5-3s
 
-function getDayParam(targetDate) {
-  const BEIJING_OFFSET_MS = 8 * 3600 * 1000;
-  const nowBJ = new Date(Date.now() + BEIJING_OFFSET_MS);
-  const todayBJMidnightUTC = Date.UTC(nowBJ.getUTCFullYear(), nowBJ.getUTCMonth(), nowBJ.getUTCDate());
-  const targetBJ = new Date(targetDate.getTime() + BEIJING_OFFSET_MS);
-  const targetBJMidnightUTC = Date.UTC(targetBJ.getUTCFullYear(), targetBJ.getUTCMonth(), targetBJ.getUTCDate());
-  const todayWeekday = new Date(todayBJMidnightUTC).getUTCDay();
-  const todayWeekdayAdj = todayWeekday === 0 ? 7 : todayWeekday;
-  const deltaDays = Math.round((targetBJMidnightUTC - todayBJMidnightUTC) / 86400000);
-  
-  // 关键修复：防止 dayParam 超过 7（跨周处理）
-  // 电视猫的 day 参数是 1-7 (周一到周日)，如果跨周需要循环
-  return ((todayWeekdayAdj + deltaDays - 1) % 7) + 1;
+function getDayParam(date) {
+  return new Date(date.getTime() + 8 * 3600000).getUTCDay() || 7;
 }
 
 function parseChannelId(fullId) {
@@ -98,15 +64,22 @@ function parseChannelId(fullId) {
  * 带限速退避的 lighttv API 请求
  * 关键改进：限速时只重试 1 次（不再 3 次），快速失败，交给上层决策
  */
-async function fetchLighttv(url) {
-  const MAX_RATE_LIMIT_RETRIES = 1; // 限速只重试 1 次（原来 3 次）
+async function fetchLighttv(url, retries) {
+  const MAX_RATE_LIMIT_RETRIES = Math.min(retries, 1); // 限速只重试 1 次（原来 3 次）
 
   for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
+    if (isTvmaoCircuitBroken()) throw new Error('限速熔断');
     await waitForRateLimit();
     await sleep(jitter());
 
     try {
       const res = await fetch(url, { headers: LIGHTTV_HEADERS, signal: AbortSignal.timeout(15000) });
+      if (res.status === 429) {
+        await res.body?.cancel();
+        triggerGlobalRateLimit();
+        if (attempt < MAX_RATE_LIMIT_RETRIES) continue;
+        throw new Error('被限速 HTTP 429');
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
       const json = await res.json();
@@ -135,7 +108,7 @@ async function fetchLighttv(url) {
 
 // ---------- 导出函数 ----------
 
-export async function getEpgTvmao(channel, channelId, date) {
+export async function getEpgTvmao(channel, channelId, date, retries = 1) {
   const epgs = [];
 
   // 断路器检查：如果累计限速次数过多，跳过
@@ -148,39 +121,22 @@ export async function getEpgTvmao(channel, channelId, date) {
   const shortId = parseChannelId(channelId);
   const url = `${LIGHTTV_BASE}?epgCode=${shortId}&op=getProgramByChnid&epgName=&isNew=on&day=${dayParam}`;
 
-  await semaphore.acquire();
-  try {
-    const json = await fetchLighttv(url);
+  const json = await fetchLighttv(url, retries);
 
-    const progs = json?.[2]?.pro;
-    if (!Array.isArray(progs)) throw new Error('节目列表为空或格式错误');
+  const progs = json?.[2]?.pro;
+  if (!Array.isArray(progs)) throw new Error('节目列表为空或格式错误');
 
-    for (const prog of progs) {
-      const title = prog.name || '';
-      const timeStr = prog.time || '';
-      if (!title || !timeStr) continue;
+  for (const prog of progs) {
+    const title = prog.name || '';
+    const timeStr = prog.time || '';
+    if (!title || !/^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(timeStr)) continue;
 
-      const [hh, mm] = timeStr.split(':').map(Number);
-      const start = new Date(date.getTime() + hh * 3600000 + mm * 60000);
-      epgs.push({ start, stop: null, title, desc: '' });
-    }
-
-    for (let i = 0; i < epgs.length - 1; i++) {
-      epgs[i].stop = epgs[i + 1].start;
-    }
-    if (epgs.length > 0) {
-      const last = epgs[epgs.length - 1];
-      last.stop = new Date(last.start.getTime() + 30 * 60000);
-    }
-
-    logger.info(`[tvmao] ${channel.name} (${shortId}) day=${dayParam}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[tvmao] ${channel.name} (${shortId}) day=${dayParam} 失败: ${err.message}`);
-    // 如果是限速错误，向上层抛出，让 grab.js 跳过该频道剩余天数
-    if (err.message.includes('被限速')) throw err;
-  } finally {
-    semaphore.release();
+    const [hh, mm, ss = 0] = timeStr.split(':').map(Number);
+    const start = new Date(date.getTime() + hh * 3600000 + mm * 60000 + ss * 1000);
+    epgs.push({ start, stop: null, title, desc: '' });
   }
+
+  logger.debug(`[tvmao] ${channel.name} (${shortId}) day=${dayParam}: ${epgs.length} 条节目`);
 
   return epgs;
 }

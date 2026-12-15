@@ -10,37 +10,34 @@ const HEADERS = {
   'Accept': 'application/json',
 };
 
-export async function getEpgTbc(channel, channelId, date) {
+export async function getEpgTbc(channel, channelId, date, retries = 2) {
   const epgs = [];
   const dateStr = formatBeijingDate(date); // "20240101"（北京时间）
 
   // 台湾宽频 EPG API
   const url = `https://data.tbc.net.tw/tbc/api/EPG/EPGList/${channelId}/${dateStr}`;
 
-  try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 2, 10000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 10000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const json = await res.json();
-    const progs = json?.data || json?.epgList || json || [];
+  const json = await res.json();
+  const progs = json?.data || json?.epgList || json || [];
 
-    for (const prog of Array.isArray(progs) ? progs : []) {
-      const title = prog.programName || prog.title || prog.name || '';
-      const startStr = prog.startTime || prog.start;
-      const endStr = prog.endTime || prog.end;
+  for (const prog of Array.isArray(progs) ? progs : []) {
+    const title = prog.programName || prog.title || prog.name || '';
+    const startStr = prog.startTime || prog.start;
+    const endStr = prog.endTime || prog.end;
 
-      if (!title || !startStr) continue;
+    if (!title || !startStr) continue;
 
-      const start = parseDateTime(date, startStr);
-      const stop = endStr ? parseDateTime(date, endStr) : null;
+    const start = parseDateTime(date, startStr);
+    let stop = endStr ? parseDateTime(date, endStr) : null;
+    if (stop && stop < start && /^\d{1,2}:/.test(endStr)) stop = new Date(+stop + 86400000);
 
-      epgs.push({ start, stop, title, desc: prog.synopsis || '' });
-    }
-
-    logger.info(`[tbc] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[tbc] ${channel.name} (${channelId}) ${dateStr} 失败: ${err.message}`);
+    epgs.push({ start, stop, title, desc: prog.synopsis || '' });
   }
+
+  logger.debug(`[tbc] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

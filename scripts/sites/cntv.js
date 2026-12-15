@@ -1,6 +1,6 @@
 /**
  * 央视网 (CNTV) 官方 EPG 数据源
- * API: http://api.cntv.cn/epg/epginfo?c={ch1},{ch2},...&d={YYYYMMDD}
+ * API: https://api.cntv.cn/epg/epginfo?c={ch1},{ch2},...&d={YYYYMMDD}
  *
  * 特点：
  * - 官方数据源，稳定可靠
@@ -10,9 +10,9 @@
  * - 覆盖 CCTV1-17 + 欧洲/美洲 + 大量卫视频道
  */
 
-import { fetchWithRetry, logger, formatBeijingDate, sleep } from '../utils.js';
+import { fetchWithRetry, logger, formatBeijingDate } from '../utils.js';
 
-const API_BASE = 'http://api.cntv.cn/epg/epginfo';
+const API_BASE = 'https://api.cntv.cn/epg/epginfo';
 const HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
   'Referer': 'https://tv.cctv.com/',
@@ -39,6 +39,7 @@ const CHANNEL_MAP = {
   cctv15:       'CCTV-15 音乐',
   cctv16:       'CCTV-16 奥林匹克',
   cctv17:       'CCTV-17 农业农村',
+  cctv4k:       'CCTV-4K',
   cctveurope:   'CCTV-4 欧洲',
   cctvamerica:  'CCTV-4 美洲',
   // === 卫视 ===
@@ -82,33 +83,29 @@ const CHANNEL_MAP = {
  * @param {string}   dateStr   - 日期字符串 YYYYMMDD
  * @returns {Map<string, Array>} cntvName → [{start, stop, title, desc}]
  */
-export async function batchFetchCntv(cntvNames, dateStr) {
+export async function batchFetchCntv(cntvNames, dateStr, retries = 2) {
   const result = new Map();
   if (!cntvNames.length) return result;
 
   const url = `${API_BASE}?c=${cntvNames.join(',')}&d=${dateStr}`;
 
-  try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 2, 15000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 15000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const data = await res.json();
+  const data = await res.json();
 
-    // 检查 API 错误
-    if (data.errcode) {
-      logger.error(`[cntv] 批量请求失败: errcode=${data.errcode}, msg=${data.msg || ''}`);
-      return result;
+  // 检查 API 错误
+  if (data.errcode) {
+    logger.error(`[cntv] 批量请求失败: errcode=${data.errcode}, msg=${data.msg || ''}`);
+    return result;
+  }
+
+  for (const cntvName of cntvNames) {
+    const channelData = data[cntvName];
+    if (!channelData || !Array.isArray(channelData.program) || channelData.program.length === 0) {
+      continue;
     }
-
-    for (const cntvName of cntvNames) {
-      const channelData = data[cntvName];
-      if (!channelData || !Array.isArray(channelData.program) || channelData.program.length === 0) {
-        continue;
-      }
-      result.set(cntvName, parsePrograms(channelData.program));
-    }
-  } catch (err) {
-    logger.error(`[cntv] 批量请求 ${dateStr} 失败: ${err.message}`);
+    result.set(cntvName, parsePrograms(channelData.program));
   }
 
   return result;
@@ -122,41 +119,10 @@ export async function batchFetchCntv(cntvNames, dateStr) {
  * @param {Date}   date       - 日期（北京时间 midnight 的 UTC 基准）
  * @returns {Array} [{start, stop, title, desc}]
  */
-export async function getEpgCntv(channel, cntvName, date) {
-  const dateStr = formatBeijingDate(date); // "YYYYMMDD"
-  const url = `${API_BASE}?c=${cntvName}&d=${dateStr}`;
-
-  try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 2, 10000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const data = await res.json();
-
-    if (data.errcode) {
-      logger.warn(`[cntv] ${channel.name} (${cntvName}) ${dateStr}: errcode=${data.errcode}`);
-      return [];
-    }
-
-    const channelData = data[cntvName];
-    if (!channelData || !Array.isArray(channelData.program) || channelData.program.length === 0) {
-      // 尝试取第一个有效 key（response key 可能不完全匹配）
-      const firstKey = Object.keys(data).find(k => data[k]?.program?.length > 0);
-      if (!firstKey) {
-        logger.warn(`[cntv] ${channel.name} (${cntvName}) ${dateStr}: 无节目数据`);
-        return [];
-      }
-      const epgs = parsePrograms(data[firstKey].program);
-      logger.info(`[cntv] ${channel.name} (${cntvName}) ${dateStr}: ${epgs.length} 条节目`);
-      return epgs;
-    }
-
-    const epgs = parsePrograms(channelData.program);
-    logger.info(`[cntv] ${channel.name} (${cntvName}) ${dateStr}: ${epgs.length} 条节目`);
-    return epgs;
-  } catch (err) {
-    logger.error(`[cntv] ${channel.name} (${cntvName}) ${dateStr} 失败: ${err.message}`);
-    return [];
-  }
+export async function getEpgCntv(channel, cntvName, date, retries) {
+  const batch = await batchFetchCntv([cntvName], formatBeijingDate(date), retries);
+  // 返回其他频道时不能借用其节目单。
+  return batch.get(cntvName) ?? [];
 }
 
 /**
@@ -167,14 +133,13 @@ export async function getEpgCntv(channel, cntvName, date) {
 function parsePrograms(programs) {
   const epgs = [];
   for (const prog of programs) {
-    const { t, st, et } = prog;
-    if (!t || !st) continue;
+    const { t, st, et } = prog ?? {};
+    if (typeof t !== 'string' || !st) continue;
 
     const start = new Date(st * 1000);
     const stop = et ? new Date(et * 1000) : null;
 
     if (isNaN(start.getTime())) continue;
-    if (stop && isNaN(stop.getTime())) continue;
 
     epgs.push({
       start,

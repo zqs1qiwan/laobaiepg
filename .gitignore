@@ -7,3 +7,5 @@ output/
 dist/
 .DS_Store
 Thumbs.db
+previous-epg/
+.dev.vars*

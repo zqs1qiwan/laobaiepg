@@ -15,8 +15,7 @@ jobs:
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
           REFERER="https://www.tvmao.com/"
           
-          # 今天周五 day=5，明天day=6，后天day=7
-          TODAY=5
+          TODAY=$(TZ=Asia/Shanghai date +%u)
           
           echo "=== 基准测试：山东教育 SDETV1 ==="
           curl -s "https://lighttv.tvmao.com/qa/qachannelschedule?epgCode=SDETV1&op=getProgramByChnid&epgName=&isNew=on&day=${TODAY}" \
@@ -37,7 +36,7 @@ jobs:
           echo ""
           echo "=== 对有数据的频道测试明天/后天 ==="
           for id in ZBRT1 ZBRT2 ZBRT3 ZBRT4 ZBRT5 ZBRT6; do
-            for day in 6 7; do
+            for day in "$((TODAY % 7 + 1))" "$(((TODAY + 1) % 7 + 1))"; do
               echo -n "  ${id} day=${day}: "
               resp=$(curl -s "https://lighttv.tvmao.com/qa/qachannelschedule?epgCode=${id}&op=getProgramByChnid&epgName=&isNew=on&day=${day}" \
                 -H "User-Agent: ${UA}" -H "Referer: ${REFERER}" --max-time 10)

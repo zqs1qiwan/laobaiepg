@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="206" viewBox="0 0 1080 206" role="img" aria-labelledby="title desc">
+  <title id="title">LaobaiEPG</title>
+  <desc id="desc">An illustrated XMLTV timeline for three IPTV channels with a vertical playhead.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".35">
+      <stop stop-color="#0c1530"/>
+      <stop offset=".58" stop-color="#182452"/>
+      <stop offset="1" stop-color="#0c1834"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#59ead9"/>
+      <stop offset="1" stop-color="#88bcff"/>
+    </linearGradient>
+    <linearGradient id="show">
+      <stop stop-color="#485ed8"/>
+      <stop offset="1" stop-color="#6e51cb"/>
+    </linearGradient>
+    <pattern id="ticks" width="41" height="150" patternUnits="userSpaceOnUse" x="611" y="48">
+      <path d="M0 0v5" stroke="#8494ca" stroke-width="2"/>
+    </pattern>
+    <clipPath id="edges"><rect width="1080" height="206" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#edges)" font-family="Arial, Helvetica, sans-serif">
+    <rect width="1080" height="206" fill="url(#night)"/>
+    <g transform="translate(46 68)" fill="none" stroke="url(#beam)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="0" y="0" width="76" height="56" rx="12"/>
+      <path d="M20 69h36M16 17h28m9 0h7M16 29h9m9 0h26M16 41h18m9 0h17"/>
+    </g>
+    <text x="148" y="108" font-size="56" letter-spacing="-2.6" fill="#fff" font-weight="700">Laobai<tspan fill="#71e6e1">EPG</tspan></text>
+    <text x="152" y="143" font-size="15" letter-spacing="3.1" fill="#c0cce8">XMLTV FOR IPTV</text>
+    <path d="M497 33v140" stroke="#42517e"/>
+    <g font-size="14" fill="#b3c4ed">
+      <text x="610" y="36">19:00</text>
+      <text x="774" y="36">19:30</text>
+      <text x="938" y="36">20:00</text>
+    </g>
+    <rect x="609" y="48" width="433" height="7" fill="url(#ticks)"/>
+    <path d="M611 44v137m164-137v137m164-137v137" stroke="#6178bd" opacity=".55" stroke-dasharray="4 5"/>
+    <g fill="#e2e8ff" font-size="14" font-weight="700">
+      <text x="530" y="81">CCTV1</text>
+      <text x="530" y="123">CCTV5+</text>
+      <text x="530" y="165">ZJTV</text>
+    </g>
+    <g fill="#2b3b6d">
+      <rect x="611" y="60" width="159" height="32" rx="6" fill="url(#show)"/>
+      <rect x="775" y="60" width="77" height="32" rx="6"/>
+      <rect x="857" y="60" width="183" height="32" rx="6"/>
+      <rect x="611" y="102" width="323" height="32" rx="6" fill="#11626f"/>
+      <rect x="939" y="102" width="101" height="32" rx="6"/>
+      <rect x="611" y="144" width="77" height="32" rx="6" fill="#434f9e"/>
+      <rect x="693" y="144" width="200" height="32" rx="6"/>
+      <rect x="898" y="144" width="142" height="32" rx="6"/>
+    </g>
+    <g fill="#eef3ff" font-size="14">
+      <text x="626" y="81">News</text>
+      <text x="787" y="81">Weather</text>
+      <text x="872" y="81">Documentary</text>
+      <text x="626" y="123">Football</text>
+      <text x="954" y="123">Highlights</text>
+      <text x="626" y="165">Local</text>
+      <text x="708" y="165">Drama</text>
+      <text x="913" y="165">Variety</text>
+    </g>
+    <path d="M685 48v134" stroke="#65f9dc" stroke-width="2"/>
+    <circle cx="685" cy="48" r="5" fill="#65f9dc"/>
+  </g>
+</svg>

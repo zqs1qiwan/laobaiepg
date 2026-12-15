@@ -64,7 +64,7 @@ function makeKankanHeaders(params, apiVersion = 'v1') {
  * @param {Date}   date       - 日期（北京时间 midnight 的 UTC 基准）
  * @returns {Array} [{start, stop, title, desc}]
  */
-export async function getEpgKankanews(channel, channelId, date) {
+export async function getEpgKankanews(channel, channelId, date, retries = 2) {
   const epgs = [];
   const dateStr = formatBeijingDateDash(date); // "2026-04-21"
 
@@ -72,38 +72,34 @@ export async function getEpgKankanews(channel, channelId, date) {
   const headers = makeKankanHeaders(params);
   const url = `https://kapi.kankanews.com/content/pc/tv/programs?channel_id=${channelId}&date=${dateStr}`;
 
-  try {
-    const res = await fetchWithRetry(url, { headers }, 2, 15000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const res = await fetchWithRetry(url, { headers }, retries, 15000);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const data = await res.json();
-    if (data.code !== '1000' || !data.result?.programs?.length) {
-      throw new Error(`API 返回异常: code=${data.code}, msg=${data.msg || 'no programs'}`);
-    }
-
-    const programs = data.result.programs;
-    for (const prog of programs) {
-      const { name, start_time_string, end_time_string } = prog;
-      if (!name || !start_time_string || !end_time_string) continue;
-
-      // 时间字符串是北京时间，转成 UTC Date 对象
-      const start = new Date(start_time_string + ' GMT+0800');
-      const stop = new Date(end_time_string + ' GMT+0800');
-
-      if (isNaN(start.getTime()) || isNaN(stop.getTime())) continue;
-
-      epgs.push({
-        start,
-        stop,
-        title: name.trim(),
-        desc: '',
-      });
-    }
-
-    logger.info(`[kankanews] ${channel.name} (ch=${channelId}) ${dateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[kankanews] ${channel.name} (ch=${channelId}) ${dateStr} 失败: ${err.message}`);
+  const data = await res.json();
+  if (data.code !== '1000' || !data.result?.programs?.length) {
+    throw new Error(`API 返回异常: code=${data.code}, msg=${data.msg || 'no programs'}`);
   }
+
+  const programs = data.result.programs;
+  for (const prog of programs) {
+    const { name, start_time_string, end_time_string } = prog;
+    if (!name || !start_time_string || !end_time_string) continue;
+
+    // 时间字符串是北京时间，转成 UTC Date 对象
+    const start = new Date(start_time_string + ' GMT+0800');
+    const stop = new Date(end_time_string + ' GMT+0800');
+
+    if (isNaN(start.getTime()) || isNaN(stop.getTime())) continue;
+
+    epgs.push({
+      start,
+      stop,
+      title: name.trim(),
+      desc: '',
+    });
+  }
+
+  logger.debug(`[kankanews] ${channel.name} (ch=${channelId}) ${dateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

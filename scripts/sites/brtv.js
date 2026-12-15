@@ -44,10 +44,10 @@ const BEIJING_OFFSET_MS = 8 * 3600 * 1000;
 /**
  * 代理配置（通过环境变量设置）
  * BRTV_PROXY_URL: 代理服务地址（默认 https://brtv-proxy.laobaitv.net）
- * BRTV_PROXY_SECRET: 代理认证密钥（默认 laobai2026）
+ * BRTV_PROXY_SECRET: 代理认证密钥（必须显式设置）
  */
 const BRTV_PROXY_URL = process.env.BRTV_PROXY_URL || '';
-const BRTV_PROXY_SECRET = process.env.BRTV_PROXY_SECRET || 'laobai2026';
+const BRTV_PROXY_SECRET = process.env.BRTV_PROXY_SECRET;
 
 /**
  * 阿里云 WAF acw_tc cookie 缓存（直连模式使用）
@@ -64,6 +64,7 @@ const cookieCache = new Map();
  * @returns {Object} 解析后的 JSON 数据
  */
 async function fetchViaProxy(channelId, dateStr) {
+  if (!BRTV_PROXY_SECRET) throw new Error('请配置 BRTV_PROXY_SECRET');
   const proxyUrl = `${BRTV_PROXY_URL}/epg?channelId=${channelId}&date=${dateStr}`;
   const res = await fetchWithRetry(proxyUrl, {
     headers: { 'X-Secret': BRTV_PROXY_SECRET },

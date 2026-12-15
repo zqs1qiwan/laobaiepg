@@ -35,59 +35,55 @@ const API_BASE = 'https://sdxw.iqilu.com/v1/app/play/program/qilu';
  * @param {Date}   date       - 日期（北京时间 midnight 的 UTC 基准）
  * @returns {Array} [{start, stop, title, desc}]
  */
-export async function getEpgIqilu(channel, channelId, date) {
+export async function getEpgIqilu(channel, channelId, date, retries = 2) {
   const epgs = [];
   const dateStr = formatBeijingDateDash(date);
   const url = `${API_BASE}?channelID=${channelId}&date=${dateStr}`;
 
-  try {
-    const res = await fetchWithRetry(
-      url,
-      {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          'Accept': 'application/json',
-        },
+  const res = await fetchWithRetry(
+    url,
+    {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'application/json',
       },
-      2,
-      15000
-    );
+    },
+    retries,
+    15000
+  );
 
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    const data = await res.json();
+  const data = await res.json();
 
-    if (data.code !== 1 || !data.data?.infos) {
-      logger.warn(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: 接口返回异常 code=${data.code}`);
-      return epgs;
-    }
-
-    const infos = data.data.infos;
-    if (infos.length === 0) {
-      logger.warn(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: 无节目数据`);
-      return epgs;
-    }
-
-    for (const prog of infos) {
-      const title = (prog.name || '').replace(/\s+/g, ' ').trim();
-      if (!title) continue;
-
-      const startTs = prog.begintime;
-      const stopTs = prog.endtime;
-      if (!startTs || !stopTs) continue;
-
-      const start = new Date(startTs * 1000);
-      const stop = new Date(stopTs * 1000);
-
-      if (isNaN(start.getTime()) || isNaN(stop.getTime())) continue;
-
-      epgs.push({ start, stop, title, desc: '' });
-    }
-
-    logger.info(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
-  } catch (err) {
-    logger.error(`[iqilu] ${channel.name} (${channelId}) ${dateStr} 失败: ${err.message}`);
+  if (data.code !== 1 || !data.data?.infos) {
+    logger.warn(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: 接口返回异常 code=${data.code}`);
+    return epgs;
   }
+
+  const infos = data.data.infos;
+  if (infos.length === 0) {
+    logger.warn(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: 无节目数据`);
+    return epgs;
+  }
+
+  for (const prog of infos) {
+    const title = (prog.name || '').replace(/\s+/g, ' ').trim();
+    if (!title) continue;
+
+    const startTs = prog.begintime;
+    const stopTs = prog.endtime;
+    if (!startTs || !stopTs) continue;
+
+    const start = new Date(startTs * 1000);
+    const stop = new Date(stopTs * 1000);
+
+    if (isNaN(start.getTime()) || isNaN(stop.getTime())) continue;
+
+    epgs.push({ start, stop, title, desc: '' });
+  }
+
+  logger.debug(`[iqilu] ${channel.name} (${channelId}) ${dateStr}: ${epgs.length} 条节目`);
 
   return epgs;
 }

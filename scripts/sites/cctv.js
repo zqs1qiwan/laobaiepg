@@ -2,7 +2,7 @@
  * 央视官方 API 数据源
  * 参考 supzhang/epg crawl/spiders/cctv.py
  *
- * 接口1 (JSONP, 较旧): http://api.cntv.cn/epg/getEpgInfoByChannelNew
+ * 接口1 (JSONP, 较旧): https://api.cntv.cn/epg/getEpgInfoByChannelNew
  * 接口2 (JSON, 较新):  https://tv.cctv.com/api/epgList?channel=CCTV-1&date=20240101
  * 接口3 (备用):        https://api.danmu.com/getCCTV?channel=CCTV-1&date=20240101
  */
@@ -21,26 +21,26 @@ const HEADERS = {
  * @param {Date}   date      - 日期
  * @returns {Array} [{start, stop, title, desc}]
  */
-export async function getEpgCctv(channel, channelId, date) {
+export async function getEpgCctv(channel, channelId, date, retries = 2) {
   const dateStr = formatBeijingDate(date);
 
   // 尝试接口1: JSONP (旧)
-  let epgs = await tryOldApi(channel, channelId, dateStr);
+  let epgs = await tryOldApi(channel, channelId, dateStr, retries);
   if (epgs.length > 0) return epgs;
 
   // 尝试接口2: JSON (新)
-  epgs = await tryNewApi(channel, channelId, dateStr);
+  epgs = await tryNewApi(channel, channelId, dateStr, retries);
   if (epgs.length > 0) return epgs;
 
   logger.error(`[cctv] ${channel.name} (${channelId}) ${dateStr} 所有接口均失败`);
   return [];
 }
 
-async function tryOldApi(channel, channelId, dateStr) {
+async function tryOldApi(channel, channelId, dateStr, retries) {
   const epgs = [];
   const url = `http://api.cntv.cn/epg/getEpgInfoByChannelNew?c=${channelId}&serviceId=tvcctv&d=${dateStr}&t=jsonp&cb=set`;
   try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 1, 6000);
+    const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 6000);
     if (!res.ok) return epgs;
     const text = await res.text();
     const jsonMatch = text.match(/set\(([\s\S]*)\)/);
@@ -55,19 +55,19 @@ async function tryOldApi(channel, channelId, dateStr) {
       if (!start || !title) continue;
       epgs.push({ start, stop, title, desc: '' });
     }
-    if (epgs.length > 0) logger.info(`[cctv/old] ${channel.name} ${dateStr}: ${epgs.length} 条`);
+    if (epgs.length > 0) logger.debug(`[cctv/old] ${channel.name} ${dateStr}: ${epgs.length} 条`);
   } catch (err) {
     logger.debug(`[cctv/old] ${channel.name} ${dateStr}: ${err.message}`);
   }
   return epgs;
 }
 
-async function tryNewApi(channel, channelId, dateStr) {
+async function tryNewApi(channel, channelId, dateStr, retries) {
   const epgs = [];
   // 尝试 tv.cctv.com 的新接口
   const url = `https://tv.cctv.com/api/epgList?channel=${channelId}&date=${dateStr}`;
   try {
-    const res = await fetchWithRetry(url, { headers: HEADERS }, 1, 6000);
+    const res = await fetchWithRetry(url, { headers: HEADERS }, retries, 6000);
     if (!res.ok) return epgs;
     const data = await res.json();
     const progList = data?.data?.list || data?.list || [];
@@ -80,7 +80,7 @@ async function tryNewApi(channel, channelId, dateStr) {
       const stop = endTime ? (typeof endTime === 'number' ? new Date(endTime * 1000) : new Date(endTime)) : null;
       epgs.push({ start, stop, title, desc: prog.synopsis || '' });
     }
-    if (epgs.length > 0) logger.info(`[cctv/new] ${channel.name} ${dateStr}: ${epgs.length} 条`);
+    if (epgs.length > 0) logger.debug(`[cctv/new] ${channel.name} ${dateStr}: ${epgs.length} 条`);
   } catch (err) {
     logger.debug(`[cctv/new] ${channel.name} ${dateStr}: ${err.message}`);
   }

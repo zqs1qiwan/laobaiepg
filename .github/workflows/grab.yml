@@ -22,10 +22,13 @@ on:
         type: boolean
         default: false
 
-# 同一时间只允许一个抓取运行，新的会取消旧的
+permissions:
+  contents: read
+
+# 避免在逐文件发布过程中被新一轮抓取打断
 concurrency:
   group: epg-grab
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   grab:
@@ -40,11 +43,14 @@ jobs:
       - name: 设置 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
 
       - name: 安装依赖
         run: npm ci
+
+      - name: 检查配置与回归测试
+        run: npm run check:config && npm test
 
       - name: 下载上一版节目单
         if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
@@ -56,6 +62,7 @@ jobs:
           for file in guide.xml guide_mainland.xml guide_hktw.xml guide_overseas.xml; do
             if npx wrangler r2 object get "epg-data/xmltv/$file" --file="previous-epg/$file.tmp" --remote; then
               mv "previous-epg/$file.tmp" "previous-epg/$file"
+              if [[ "$file" == guide.xml && -s "previous-epg/$file" ]]; then break; fi
             else
               echo "::warning::无法加载上一版 $file"
             fi
@@ -74,6 +81,10 @@ jobs:
           if [[ -n "$CHANNEL" ]]; then args+=(--channel "$CHANNEL"); fi
           if [[ "$TEST_MODE" == true ]]; then args+=(--test); fi
           node scripts/grab.js "${args[@]}"
+
+      - name: 检查 XML、压缩包和频道索引并生成摘要
+        if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
+        run: npm run verify:output
 
       - name: 上传到 Cloudflare R2
         if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
@@ -103,7 +114,7 @@ jobs:
             done
           }
 
-          for file in output/*.xml output/*.xml.gz output/*.json; do
+          for file in output/guide*.xml output/guide*.xml.gz output/failed_channels.json output/channels.json; do
             if [ -f "$file" ]; then
               upload_file "$file"
               UPLOAD_COUNT=$((UPLOAD_COUNT + 1))
@@ -113,32 +124,19 @@ jobs:
 
       - name: 使 KV 缓存失效
         if: ${{ github.event.inputs.test_mode != 'true' && github.event.inputs.channel == '' }}
+        env:
+          KV_ID: ${{ secrets.KV_NAMESPACE_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          KV_ID="${{ secrets.KV_NAMESPACE_ID }}"
-          CF_TOKEN="${{ secrets.CLOUDFLARE_API_TOKEN }}"
-          if [ -n "$KV_ID" ] && [ -n "$CF_TOKEN" ]; then
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE \
-              "https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/storage/kv/namespaces/$KV_ID/values/channels_index" \
-              -H "Authorization: Bearer $CF_TOKEN")
-            echo "KV 缓存清除 HTTP: $HTTP_CODE"
-          fi
-
-      - name: 生成抓取摘要
-        if: always()
-        run: |
-          if [ -f "output/channels.json" ]; then
-            TOTAL=$(python3 -c "import json; d=json.load(open('output/channels.json')); print(len(d))")
-            HAS_EPG=$(python3 -c "import json; d=json.load(open('output/channels.json')); print(sum(1 for c in d if c.get('hasEpg')))")
-            echo "### EPG 抓取结果" >> $GITHUB_STEP_SUMMARY
-            echo "| 项目 | 数量 |" >> $GITHUB_STEP_SUMMARY
-            echo "|------|------|" >> $GITHUB_STEP_SUMMARY
-            echo "| 总频道数 | $TOTAL |" >> $GITHUB_STEP_SUMMARY
-            echo "| 有节目单 | $HAS_EPG |" >> $GITHUB_STEP_SUMMARY
-            echo "| 完成时间 | $(date -u +'%Y-%m-%d %H:%M:%S UTC') |" >> $GITHUB_STEP_SUMMARY
+          if [[ -n "$KV_ID" && -n "$CF_TOKEN" ]]; then
+            curl --silent --show-error --fail --retry 2 -o /dev/null -X DELETE \
+              "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/storage/kv/namespaces/$KV_ID/values/channels_index" \
+              -H "Authorization: Bearer $CF_TOKEN" || echo "::warning::KV 清除失败，等待缓存过期"
           fi
 
       - name: 保存输出为 Artifact
-        if: always()
+        if: always() && hashFiles('output/channels.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: epg-output-${{ github.run_number }}

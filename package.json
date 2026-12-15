@@ -9,16 +9,23 @@
     "grab:channel": "node scripts/grab.js --channel",
     "deploy:worker": "wrangler deploy",
     "dev:worker": "wrangler dev",
-    "dev:admin": "cd admin && npm run dev"
+    "dev:admin": "node scripts/preview.js",
+    "verify:output": "node scripts/verify-output.js",
+    "check:config": "node scripts/grab.js --check",
+    "audit:sources": "node scripts/audit-sources.js",
+    "test": "node --test",
+    "build:worker": "wrangler deploy --dry-run --outdir dist",
+    "check": "npm run check:config && npm test && npm run build:worker && node scripts/check-worker.js"
   },
   "dependencies": {
     "js-yaml": "^4.1.0",
     "xml2js": "^0.6.2"
   },
   "devDependencies": {
+    "miniflare": "4.20260405.0",
     "wrangler": "^4.81.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.18.1"
   }
 }

@@ -1,125 +1,118 @@
+![LaobaiEPG · XMLTV for IPTV](docs/assets/laobaiepg.svg)
+
+[简体中文](README.md) · [Dashboard](https://laobaiepg.laobaitv.net/) · [Service status](https://laobaiepg.laobaitv.net/status) · [Self-hosting](#deploy-your-own-instance) · [API](#http-api)
+
 # LaobaiEPG
 
-**A pure edge-based IPTV EPG management system built on Cloudflare Workers + R2 + GitHub Actions.**
+An **XMLTV programme guide** for IPTV players. Subscribe to the public feed, generate your own guide locally, or publish it through Cloudflare. Bring your own playlist for live streams.
 
-[![GitHub Actions](https://github.com/zqs1qiwan/laobaiepg/actions/workflows/grab.yml/badge.svg)](https://github.com/zqs1qiwan/laobaiepg/actions/workflows/grab.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Upstream grab workflow](https://github.com/zqs1qiwan/laobaiepg/actions/workflows/grab.yml/badge.svg)](https://github.com/zqs1qiwan/laobaiepg/actions/workflows/grab.yml)
+[![MIT License](https://img.shields.io/badge/License-MIT-317b78.svg)](LICENSE)
 
-> [中文说明](README.md)
+## Subscribe
 
----
+Paste this URL into your player's **EPG / XMLTV** settings, save it and refresh the guide.
 
-## ✨ Features
-
-- **Pure edge deployment** — runs entirely on Cloudflare's global network, no server needed
-- **Multi-source EPG** — aggregates from epg.pw, tvmao, Macau TDM, with automatic failover
-- **Smart matching** — CCTV regex normalization + Traditional/Simplified Chinese auto-conversion + multi-alias support
-- **Auto-refresh** — GitHub Actions updates EPG data twice daily
-- **Web admin panel** — built-in management UI with channel status, alias testing, and one-click URL copy
-- **Zero config for users** — just paste the EPG URL into your IPTV player
-
----
-
-## 📺 Public EPG Service
-
-> **No deployment needed.** Use the URL below directly in your IPTV player.
-
-| Format | URL |
-|--------|-----|
-| Full (all channels) | `https://laobaiepg.laobaitv.net/guide.xml` |
-| **Compressed (recommended)** | `https://laobaiepg.laobaitv.net/guide.xml.gz` |
-| Mainland China only | `https://laobaiepg.laobaitv.net/guide_mainland.xml` |
-| HK/Macau/Taiwan only | `https://laobaiepg.laobaitv.net/guide_hktw.xml` |
-
-**Admin panel:** https://laobaiepg.laobaitv.net/
-
----
-
-## 🧠 Smart Matching
-
-The system automatically handles various channel name formats:
-
-| Your playlist name | Matches to | Method |
-|---|---|---|
-| `CCTV-1` / `CCTV 1` / `cctv1综合` | CCTV1 | CCTV regex |
-| `CCTV5PLUS` / `cctv 5+` | CCTV5+ | CCTV regex |
-| `浙江卫视4K` / `浙江卫视 4K HD` | 浙江卫视 | Alias + suffix removal |
-| `翡翠臺` (Traditional) | TVB 翡翠台 | Traditional→Simplified auto-conversion |
-| `鳳凰資訊` (Traditional) | 凤凰资讯台 | Traditional→Simplified auto-conversion |
-
----
-
-## 🚀 Deploy Your Own Instance
-
-### Prerequisites
-
-- GitHub account
-- Cloudflare account (free tier sufficient)
-- Node.js 18+
-
-### Steps
-
-1. **Fork & Clone** this repository
-2. **Create Cloudflare resources**: `wrangler r2 bucket create epg-data` and `wrangler kv namespace create EPG_KV`
-3. **Edit `wrangler.jsonc`**: fill in your KV namespace ID and set `GITHUB_REPO` to your fork
-4. **Configure GitHub Secrets**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `KV_NAMESPACE_ID`
-5. **Deploy**: `npx wrangler deploy`
-6. **Push to main** — GitHub Actions auto-deploys and runs the first EPG grab (~3 min)
-
-See the [Chinese README](README.md) for detailed step-by-step instructions.
-
----
-
-## 📊 API Reference
-
-| Endpoint | Description |
-|----------|-------------|
-| `GET /` | Admin panel (browser) / JSON info (API) |
-| `GET /guide.xml` | Full XMLTV programme guide |
-| `GET /guide.xml.gz` | Compressed version **(recommended)** |
-| `GET /guide_mainland.xml` | Mainland China channels only |
-| `GET /guide_hktw.xml` | HK/Macau/Taiwan channels only |
-| `GET /channels.json` | Channel list with aliases and EPG status |
-| `GET /match?name=浙江卫视4K` | Test channel alias matching |
-| `GET /status` | Service status and last update time |
-
----
-
-## 🏗️ Architecture
-
-```
-GitHub Repository
-        │
-        ├── GitHub Actions (twice daily)
-        │   └── scripts/grab.js  ──→  Cloudflare R2 (guide.xml, channels.json)
-        │
-        └── Cloudflare Worker (edge service)
-                ├── GET /              Admin panel / JSON info
-                ├── GET /guide.xml     XMLTV programme guide
-                ├── GET /channels.json Channel list + EPG status
-                ├── GET /match?name=   Alias matching test
-                └── GET /status        Service status
+```text
+https://laobaiepg.laobaitv.net/guide.xml.gz
 ```
 
-All Cloudflare resources used are within the free tier (Workers 100k req/day, R2 10GB, KV 100k reads/day).
+If your player cannot read gzip, use the XML link in the same row. Region-specific files reduce download size.
 
----
+| Coverage | Compressed | Plain XML |
+| --- | --- | --- |
+| All channels with listings | [guide.xml.gz](https://laobaiepg.laobaitv.net/guide.xml.gz) | [guide.xml](https://laobaiepg.laobaitv.net/guide.xml) |
+| Mainland China, including satellite channels | [guide_mainland.xml.gz](https://laobaiepg.laobaitv.net/guide_mainland.xml.gz) | [guide_mainland.xml](https://laobaiepg.laobaitv.net/guide_mainland.xml) |
+| Hong Kong, Macao and Taiwan | [guide_hktw.xml.gz](https://laobaiepg.laobaitv.net/guide_hktw.xml.gz) | [guide_hktw.xml](https://laobaiepg.laobaitv.net/guide_hktw.xml) |
+| Overseas, including sports | [guide_overseas.xml.gz](https://laobaiepg.laobaitv.net/guide_overseas.xml.gz) | [guide_overseas.xml](https://laobaiepg.laobaitv.net/guide_overseas.xml) |
 
-## 🙏 Acknowledgements
+## Match your playlist
 
-- [epg.pw](https://epg.pw) — Primary EPG data source
-- [supzhang/epg](https://github.com/supzhang/epg) — Multi-source scraping architecture reference
-- [iptv-org](https://github.com/iptv-org) — Community EPG resources
-- [taksssss/iptv-tool](https://github.com/taksssss/iptv-tool) — CCTV regex matching reference
+Open **匹配测试** in the [dashboard](https://laobaiepg.laobaitv.net/). Enter one channel name per line or paste M3U entries for batch matching. Copy each returned ID into `tvg-id`, preserve your existing stream URL and reload both the playlist and the guide.
 
----
+```diff
+-#EXTINF:-1 tvg-name="浙江衛視 4K HD" group-title="卫视",浙江卫视
++#EXTINF:-1 tvg-id="zhejiangweishi" tvg-name="浙江衛視 4K HD" group-title="卫视",浙江卫视
+```
 
-## 📄 License
+| Playlist name | XMLTV ID | Regional feed |
+| --- | --- | --- |
+| `浙江衛視 4K HD` or `ZJTV` | `zhejiangweishi` | Mainland |
+| `CCTV5PLUS` | `CCTV5+` | Mainland |
+| `翡翠臺` | `tvbfeicuitai` | Hong Kong, Macao and Taiwan |
+| `鳳凰資訊` | `fenghuangzixun` | Mainland, under the `卫星` group |
 
-MIT License — feel free to fork and deploy your own instance.
+A match identifies a channel. Check `hasEpg` in the [catalogue](https://laobaiepg.laobaitv.net/channels.json) to see whether the current guide includes listings for it. `CCTV4K` and `CCTV4` have distinct IDs.
 
----
+## Read-only dashboard
 
-<div align="center">
-  <sub>Built with ❤️ by <a href="https://github.com/zqs1qiwan">laobai</a> · <a href="https://laobaiepg.laobaitv.net/">Public EPG Service</a></sub>
-</div>
+Switch between gzip and XML, copy a feed URL or download a guide. Select a coverage count to inspect the corresponding channels. The dashboard has light and dark themes and a [mobile layout](docs/assets/mobile.png).
+
+![Local dashboard preview with channel coverage, file health and subscription links](docs/assets/panel.png)
+
+The current dashboard matches names locally in the browser. It sends neither playlist contents nor match queries to the server. A public instance still exposes the catalogue, source IDs and file timestamps. Review what you intend to share before deploying.
+
+## Run locally
+
+The Node.js grabber runs independently of GitHub Actions and Cloudflare. Use Node.js 24 if possible. The minimum version is 20.18.1. Run these commands from the repository root.
+
+```bash
+npm ci
+npm run check
+npm run grab:channel -- CCTV4K --days 1
+```
+
+The last command queries live sources without writing files. To generate all channels, verify the files and preview them at [127.0.0.1:8788](http://127.0.0.1:8788/), run the following commands.
+
+```bash
+npm run grab -- --days 1
+npm run verify:output
+npm run dev:admin
+```
+
+Omit `--days 1` to use the per-source settings in [sources.yaml](config/sources.yaml). The grabber tries alternate sources for missing Beijing calendar days, then reuses missing days from `output/` or `EPG_PREVIOUS_DIR`. A full run stops before writing files if it obtains zero valid new listings.
+
+| Maintenance task | Command |
+| --- | --- |
+| Validate channel IDs, aliases and groups | `npm run check:config` |
+| Inspect the epg.pw catalogue without editing YAML | `npm run audit:sources -- CN` (also `HK` or `TW`) |
+| Test all channels without writing files | `npm run grab:test -- --days 1` |
+| Preview an extracted release | `npm run dev:admin -- previous-epg` |
+
+## Deploy your own instance
+
+The [grab workflow](.github/workflows/grab.yml) schedules runs at **00:55, 08:55 and 21:55 Beijing time** (UTC+8). It verifies the output, uploads the files to R2 and invalidates the channel index in KV when configured. The Worker serves published data. To run your own schedule, execute the grabber and verifier on a persistent host and arrange publication separately.
+
+1. Fork and clone the repository, run `npm ci` and enable Actions in your fork.
+2. Sign in with `npx wrangler login`. Create the [R2 bucket](https://developers.cloudflare.com/r2/reference/cli-commands/) with `npx wrangler r2 bucket create epg-data` and the [KV namespace](https://developers.cloudflare.com/workers/wrangler/commands/kv/) with `npx wrangler kv namespace create EPG_KV`.
+3. Edit [wrangler.jsonc](wrangler.jsonc). Replace the KV `id` and `GITHUB_REPO`, remove or replace the upstream domain in `routes`, and remove unused `preview_id` and `preview_bucket_name`. Review the [CPU limit](https://developers.cloudflare.com/workers/platform/limits/) for your plan.
+4. In your fork's Actions secrets, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` for R2 reads and writes. For cache invalidation, also set `KV_NAMESPACE_ID` to the production namespace ID and grant the token permission to delete KV keys.
+5. Run `npm run check` and `npm run deploy:worker`. Push the reviewed configuration to your fork's default branch. Pushes run checks only. Deploy Worker and dashboard changes separately.
+6. Open **Actions → 抓取 EPG 节目单 → Run workflow**. For the first publication, leave `channel` and `days` empty and `test_mode` off. Confirm that `/status` returns HTTP 200 and download a guide from your own hostname.
+
+> [!WARNING]
+> Setting only `days=1` still publishes. Set `test_mode=true` or supply a channel to run a read-only test.
+
+## HTTP API
+
+| Request | Response |
+| --- | --- |
+| `GET /` | Dashboard when `Accept` includes `text/html`, otherwise instance metadata |
+| `GET /match?name=CCTV5%2B` | One match object. Encode a literal plus as `%2B`. |
+| `GET /match?name=ZJTV&name=CCTV4K` | An ordered `results` array. Send up to 50 names of 1–128 characters each. |
+| `GET /channels.json` | All configured channels, including those without listings |
+| `GET /status` | 200 when the full XML, gzip and catalogue are non-empty and accessible, otherwise 503 |
+
+Guide URLs support `HEAD` and conditional requests. The guide cache lasts 15 minutes. Successful catalogue and match responses use a five-minute client cache. Check `last_modified` for age and `epgStatus` for coverage. The latter can be `fresh`, `partial` (some reused listings), `fallback` (all reused), `missing` or `unconfigured`.
+
+These docs describe the current source tree. Deployed instances may run a different revision.
+
+**Detailed guides in Chinese** · [Deployment](docs/deployment.md) · [Channels and providers](docs/channels.md) · [API examples](docs/api.md) · [Troubleshooting](docs/troubleshooting.md)
+
+[Report an issue](https://github.com/zqs1qiwan/laobaiepg/issues/new?template=bug_report.yml) · [Request a channel](https://github.com/zqs1qiwan/laobaiepg/issues/new?template=channel_request.yml) · [Suggest a feature](https://github.com/zqs1qiwan/laobaiepg/issues/new?template=feature_request.yml)
+
+## Credits and license
+
+Thanks to [epg.pw](https://epg.pw) for programme data, [supzhang/epg](https://github.com/supzhang/epg) for the multi-source design, [iptv-org](https://github.com/iptv-org) for community resources and [taksssss/iptv-tool](https://github.com/taksssss/iptv-tool) for CCTV matching ideas.
+
+[laobai](https://github.com/zqs1qiwan) · [MIT License](LICENSE)
